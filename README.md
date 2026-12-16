@@ -2,15 +2,15 @@
 
 # zoneOS
 
-**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.** 0.5.1-alpha, a public alpha for testing.
+**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.** 0.5.2-alpha, a public alpha for testing.
 
 <img src="img/zos-startup-anim.gif" width="1280" alt="The zoneOS start animation">
 
 Your HUD and interfaces evolve as you upgrade your PDA, giving a fresh experience as you progress. If you want to keep a
 specific look, you can always go into the settings and customize it exactly the way you want it.
 
-**[Download](https://github.com/estebanaraya/zoneos/releases)** · **[Guide](https://estebanaraya.github.io/zoneos/)** ([PDF](ZoneOS_Guide_0.5.1-alpha.pdf)) ·
-**[Manual at a glance](ZoneOS_Manual_0.5.1-alpha.pdf)** · **[Bugs and ideas](https://github.com/estebanaraya/zoneos/issues)**
+**[Download](https://github.com/estebanaraya/zoneos/releases)** · **[Guide](https://estebanaraya.github.io/zoneos/)** ([PDF](zoneOS_Guide_0.5.2-alpha.pdf)) ·
+**[Manual at a glance](zoneOS_Manual_0.5.2-alpha.pdf)** · **[Bugs and ideas](https://github.com/estebanaraya/zoneos/issues)**
 
 ![Unique themes per faction: Promin on the four PDAs, then Clear Sky and Duty](img/zos-themes-pda.jpg)
 
@@ -22,7 +22,7 @@ specific look, you can always go into the settings and customize it exactly the 
 | --- | --- |
 | ![The Gen 3 HUD](img/zos-gen3-low.jpg) The Gen 3 HUD | ![Loot on Gen 3 glass](img/zos-inv-gen3.jpg) Loot on Gen 3 glass |
 | ![Home on the OLED screen](img/zos-scr-oled.jpg) Home on the Milspec's OLED screen | ![Home on the Phosphor screen](img/zos-scr-green.jpg) Home on PDA 1's Phosphor screen |
-| ![Faction themes on the HUD](img/zos-themes-hud.jpg) Faction themes on the HUD | ![Home on the E-paper screen](img/zos-scr-paper-black.jpg) Home on the KilTrak's E-paper screen |
+| ![Themes on the HUD](img/zos-themes-hud.jpg) Themes on the HUD | ![Home on the E-paper screen](img/zos-scr-paper-black.jpg) Home on the KilTrak's E-paper screen |
 | ![Loot on Gen 4 glass](img/zos-inv-gen4.jpg) Loot on Gen 4 glass | ![Trade, ROMEO theme](img/zos-trade-romeo.jpg) Trade under the ROMEO theme |
 | ![Battle belt and rig](img/zos-inv-band.jpg) Battle belt, Ready supplies and a chest rig | ![Magazines](img/zos-inv-mags.jpg) Magazines show their rounds and ammo type |
 | ![Magazine card](img/zos-inv-mag-card.jpg) The magazine card | ![Crafting](img/zos-craft.jpg) The crafting menu |
@@ -34,39 +34,45 @@ specific look, you can always go into the settings and customize it exactly the 
 - Dozens of quality-of-life improvements across the board, including search in your stash, patches as attachments, and more
 - Unique themes per faction
 - Built-in support for rigs, battle belts, and magazines
-- Four tiers that follow your PDA: Phosphor, E-paper, Colour e-paper and OLED screens, each with its own HUD look and
+- Four generations that follow your PDA: Phosphor, E-paper, Colour e-paper and OLED screens, each with its own HUD look and
   inventory glass
-- Every PDA page redrawn: Home, Tasks, Map, People, Messages, Guide, Radio, Profile and Settings
+- Every PDA page redrawn: Home, Map, Tasks, Messages, Relations, Guide, Statistics and Radio, plus zoneOS Settings
 - Our own map marks: hostiles are diamonds, allies are circles, neutrals are squares
 - A HUD in place of the game's own, on its own switch, with a HUD editor to drag, scale and fade each cluster
 - Inventory, trade and loot as see-through glass over the game
 - One crafting grid for every workshop mode
-- Every setting in the PDA's Settings, MCM and the HUD editor
+- Every setting in zoneOS Settings, MCM and the HUD editor
 
 The guide shows every look and every function.
 
 ## Requirements
 
 - G.A.M.M.A. (built and tested on installer 920)
-- Modded Exes 2026.10.11 or later. The installer's own exes are older and lack the map widget; on those, zoneOS switches
-  itself off.
-- Wearable Devices 0.9.2 or later, required. G.A.M.M.A. ships 0.8.14 switched off, so install 0.9.2 separately.
-- DX10 or DX11
+- Modded Exes 2026.10.11 or later. The installer's own exes are older and lack the map widget. On those, the zoneOS PDA
+  switches itself off and the game's own PDA stays.
+- Wearable Devices 0.10.3 or later, required. Install it separately.
+- DX11 required. DX10 is not supported
 
 Built on the CLIKRΔD ROMEO list and checked against plain G.A.M.M.A.: nothing else from ROMEO is required.
 
 ## Install
 
-1. Install the zip with MO2.
+1. Install the zip with MO2. In MO2 Quick Install, name the mod `Z_PDA_Redesign` to match these instructions.
 2. Place it low in the load order, below G.A.M.M.A.'s UI mods. The folder is `Z_PDA_Redesign`.
-3. Start the game. Existing saves load. Settings live in the PDA (Profile, Settings), in MCM, and in the HUD editor.
+3. Start the game. Existing saves load. Settings live in zoneOS Settings (the gear at the foot of the PDA's rail), in MCM, and in the HUD editor.
 
-To remove it, press Prepare for uninstall first (Profile, Settings, PDA look, More); the zip's README has the steps.
+zoneOS draws the map in the look of your PDA's screen.
+
+Removing zoneOS from a save that is already running is not supported. Start a new game instead.
 
 ## Known issues
 
 This is an alpha: expect rough edges. The guide and the zip's README list the known issues; tell us what you find in
 the [issues](https://github.com/estebanaraya/zoneos/issues).
+
+## License
+
+You are welcome to reuse zoneOS code and design tokens under the [MIT license](LICENSE), with third-party assets subject to their own terms in [THIRD_PARTY.md](THIRD_PARTY.md). Please link to the [releases page](https://github.com/estebanaraya/zoneos/releases) instead of reuploading the archives.
 
 ## Credits
 

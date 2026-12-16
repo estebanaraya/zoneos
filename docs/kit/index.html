@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zoneOS component kit</title>
+<meta name="description" content="The user guide covers installing, your PDA, HUD and inventory, themes, maps, settings and known issues.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<style>
+:root{
+ color-scheme:dark;
+ --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+ /* MD3 dark neutrals: one surface ramp, two outlines */
+ /* zoneOS tokens (docs/zoneos.css): surface.ground, surface.panel, ink.1, ink.2, line.frame, line.hairline, state.warn */
+ --surface:#000000;--sc-lowest:#000000;--sc-low:#0D0D0D;--sc:#0D0D0D;
+ --on-surface:#F2F2F2;--on-surface-v:#9A9A9A;
+ --outline:#3D3D3D;--outline-v:#2D2D2D;
+ --warn:#FFB159;--logo-ground:#1D0706;--logo-off:#45161A;--logo-ink:#A38E8A;
+ /* derived, no token yet: raised rows, menus and a third ink */
+ --sc-high:#161616;--sc-highest:#1F1F1F;--on-surface-m:#6E6E6E;
+ --primary:#6AFF59;--on-primary:#000000;--primary-container:#233d20;--on-primary-container:#d8f0d4;--secondary-container:#232f22;--on-secondary-container:#dfecdd;
+ /* type scale */
+ --t-title:500 13px/20px var(--mono);
+ --t-body:400 13px/20px var(--mono);
+ --t-body-s:400 12px/18px var(--mono);
+ --t-label:500 11px/16px var(--mono);
+ --t-prose:400 14px/22px var(--sans);
+ /* shape, spacing, motion */
+ --r-xs:4px;--r-s:6px;
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+ --ease:cubic-bezier(.2,0,0,1);--ease-dec:cubic-bezier(.05,.7,.1,1);--d-s:120ms;--d-m:220ms;
+}
+/* The zoneOS docs pages (guide/ and reference/), built by scripts/build-zoneos-docs.js with the site's :root tokens in front of
+   this file. Each rule follows one of the site's own (index.html): its top bar, its sections column with the Releases, Guide and
+   Reference links at its foot, its text pages (one reading column, 760px), its tags, prose, steps and tables. The page scrolls as
+   one document instead of the site's fixed columns, and on a phone the sections become one row of tags under the top bar. */
+*{box-sizing:border-box}
+html{scroll-padding-top:56px}
+body{margin:0;background:var(--surface);color:var(--on-surface);font:var(--t-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+
+/* state layers */
+.st{position:relative;isolation:isolate}
+.st::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;z-index:-1;transition:opacity var(--d-s) var(--ease)}
+.st:hover::before{opacity:.06}
+.st:focus-visible::before{opacity:.1}
+.st:active::before{opacity:.12}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--s4);height:40px;padding:0 var(--s4);background:var(--sc-lowest);border-bottom:1px solid var(--outline-v)}
+.brand{display:flex;align-items:center;gap:var(--s3);font:var(--t-title);color:var(--on-surface);text-decoration:none}
+.logo{display:block;flex:none;color:var(--primary)}
+.ver{font:var(--t-label);color:var(--on-surface-m);white-space:nowrap}
+.path{font:var(--t-body-s);color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.path a{text-decoration:none}
+.path b{color:var(--on-surface);font-weight:500}
+.path i{font-style:normal;color:var(--on-surface-m);padding:0 6px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:var(--s4);white-space:nowrap;font:var(--t-body-s);color:var(--on-surface-v)}
+.lnk{color:var(--primary);text-underline-offset:3px;text-decoration-thickness:1px}
+
+/* sections column beside one reading column */
+.doc{display:grid;grid-template-columns:208px minmax(0,1fr);align-items:start}
+.toc{position:sticky;top:40px;display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);background:var(--sc-low);border-right:1px solid var(--outline-v)}
+.list{position:relative;list-style:none;margin:0;padding:var(--s2) 0;overflow:auto;flex:1;min-height:0}
+.it{display:flex;width:100%;align-items:center;gap:var(--s3);padding:0 var(--s4);color:var(--on-surface-v);text-decoration:none;transition:color var(--d-s) var(--ease)}
+.it::after{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:0 2px 2px 0;background:var(--primary);transform:scaleY(0);transition:transform var(--d-m) var(--ease-dec)}
+.it[aria-current]{color:var(--on-surface);background:var(--sc-high)}
+.it[aria-current]::after{transform:scaleY(1)}
+.sec{min-height:36px;padding-top:8px;padding-bottom:8px;font:var(--t-title)}
+.it-n{font:var(--t-label);color:var(--on-surface-m);width:16px;flex:none}
+.sec[aria-current] .it-n{color:var(--primary)}
+.col-f{flex:none;display:flex;flex-direction:column;gap:6px;padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--outline-v);font:var(--t-body-s)}
+.col-f .lnk{color:var(--on-surface-v);text-decoration:none}
+.col-f .lnk:hover,.col-f .lnk[aria-current]{color:var(--on-surface)}
+.wip{color:var(--warn)}
+
+/* reading column */
+.read{min-width:0;padding:var(--s5) var(--s6) var(--s6)}
+.read>*{max-width:760px}
+.trail{display:flex;align-items:center;gap:6px;margin:0 0 var(--s2);font:var(--t-body-s);color:var(--on-surface-v)}
+.trail i{font-style:normal;color:var(--on-surface-m)}
+.trail b{font-weight:500;color:var(--on-surface)}
+.trail b span{color:var(--primary)}
+.tg{display:inline-block;line-height:20px;padding:0 6px;border-radius:var(--r-xs);background:var(--sc-high);color:var(--on-surface);font:var(--t-body-s);text-decoration:none;white-space:nowrap;transition:background var(--d-s) var(--ease),color var(--d-s) var(--ease)}
+.tg span{color:var(--primary)}
+.tg:hover{background:var(--sc-highest);color:var(--primary)}
+.tg:focus-visible{outline-offset:0}
+.md{counter-reset:sec}
+.md h1{margin:0;font:700 20px/28px var(--mono);letter-spacing:-.01em}
+.md .by{margin:var(--s1) 0 0;font:var(--t-label);color:var(--on-surface-m)}
+.md h2{counter-increment:sec;margin:var(--s6) 0 0;padding-top:var(--s5);border-top:1px solid var(--outline-v);font:700 16px/24px var(--mono);letter-spacing:-.01em}
+.md h2::before{content:counter(sec,decimal-leading-zero);display:inline-block;width:32px;font:var(--t-label);color:var(--primary);vertical-align:2px}
+.md h3{margin:var(--s5) 0 0;font:var(--t-title)}
+.md h3::before{content:"";display:inline-block;width:6px;height:6px;margin-right:var(--s2);background:var(--primary);vertical-align:2px}
+.md p{margin:var(--s3) 0 0;font:var(--t-prose);color:var(--on-surface-v);max-width:68ch}
+.md h1+.by+p{margin-top:var(--s5)}
+.md strong{font-weight:700;color:var(--on-surface)}
+.md strong.wip{color:var(--warn)}
+.md code{font:var(--t-body-s);padding:1px 6px;border-radius:var(--r-xs);background:var(--sc-high);color:var(--on-surface)}
+.md pre{box-sizing:border-box;max-width:100%;padding:var(--s3);overflow-wrap:anywhere;white-space:pre-wrap;background:var(--sc-high)}
+.md pre code{padding:0;background:none;white-space:inherit}
+.md ul{list-style:none;margin:var(--s3) 0 0;padding:0;max-width:68ch}
+.md ul li{position:relative;padding-left:20px;font:var(--t-prose);color:var(--on-surface-v)}
+.md ul li+li{margin-top:var(--s2)}
+.md ul li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;background:var(--primary)}
+.md ol{list-style:none;counter-reset:step;margin:var(--s4) 0 0;padding:0;border-top:1px solid var(--outline-v)}
+.md ol li{counter-increment:step;position:relative;padding:12px 0 12px 32px;border-bottom:1px solid var(--outline-v);font:var(--t-prose);color:var(--on-surface)}
+.md ol li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:15px;font:var(--t-label);color:var(--primary)}
+.tbl-w{margin-top:var(--s4);overflow-x:auto;border:1px solid var(--outline-v);border-radius:var(--r-s)}
+.tbl{border-collapse:collapse;width:100%;font:var(--t-body-s)}
+.tbl th{text-align:left;font:var(--t-label);letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-m);padding:8px var(--s3);border-bottom:1px solid var(--outline-v);background:var(--sc-low);white-space:nowrap}
+.tbl td{min-width:12ch;padding:9px var(--s3);border-bottom:1px solid var(--outline-v);color:var(--on-surface-v);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{color:var(--on-surface)}
+.rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:var(--s6) 0 0;padding-top:var(--s4);border-top:1px solid var(--outline-v)}
+.rel-k{font:var(--t-label);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m);margin-right:var(--s2)}
+
+@media (prefers-reduced-motion:reduce){.it::after,.st::before{transition:none}}
+
+/* medium: the site's narrower sections column and padding */
+@media (max-width:1180px){
+ .doc{grid-template-columns:184px minmax(0,1fr)}
+ .read{padding:var(--s4) var(--s5) var(--s5)}
+}
+
+/* phone: the sections as one row of tags held under the top bar */
+@media (max-width:760px){
+ html{scroll-padding-top:112px}
+ .top{height:48px;padding:0 var(--s2) 0 var(--s3);gap:var(--s2)}
+ .ver,.top-r{display:none}
+ .doc{display:block}
+ .toc{top:48px;z-index:1;height:auto;border-right:0;border-bottom:1px solid var(--outline-v)}
+ .toc .list{display:flex;gap:6px;padding:var(--s2) var(--s3);overflow-x:auto;scrollbar-width:none}
+ .toc .list::-webkit-scrollbar{display:none}
+ .toc .it{width:auto;min-height:32px;padding:0 var(--s3);border-radius:var(--r-xs);white-space:nowrap;background:var(--sc-high)}
+ .toc .it::after{top:auto;bottom:0;left:var(--s3);right:var(--s3);width:auto;height:2px;border-radius:0;transform:scaleX(0)}
+ .toc .it[aria-current]::after{transform:scaleX(1)}
+ .col-f{display:none}
+ .read{padding:var(--s4)}
+ .md h2{margin-top:var(--s5);padding-top:var(--s4)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="../"><svg class="logo" width="57" height="14" viewBox="0 0 891 219" role="img" aria-label="zoneOS"><path fill="#F2F2F2" d="M0 0h27v27h-27zM32 0h27v27h-27zM64 0h27v27h-27zM128 0h27v27h-27zM160 0h27v27h-27zM192 0h27v27h-27zM256 0h27v27h-27zM352 0h27v27h-27zM416 0h27v27h-27zM448 0h27v27h-27zM480 0h27v27h-27zM768 0h27v27h-27zM800 0h27v27h-27zM832 0h27v27h-27zM64 32h27v27h-27zM128 32h27v27h-27zM192 32h27v27h-27zM256 32h27v27h-27zM288 32h27v27h-27zM352 32h27v27h-27zM416 32h27v27h-27zM768 32h27v27h-27zM32 64h27v27h-27zM128 64h27v27h-27zM192 64h27v27h-27zM256 64h27v27h-27zM320 64h27v27h-27zM352 64h27v27h-27zM416 64h27v27h-27zM448 64h27v27h-27zM768 64h27v27h-27zM800 64h27v27h-27zM0 96h27v27h-27zM128 96h27v27h-27zM192 96h27v27h-27zM256 96h27v27h-27zM352 96h27v27h-27zM416 96h27v27h-27zM832 96h27v27h-27zM0 128h27v27h-27zM32 128h27v27h-27zM64 128h27v27h-27zM128 128h27v27h-27zM160 128h27v27h-27zM192 128h27v27h-27zM256 128h27v27h-27zM352 128h27v27h-27zM416 128h27v27h-27zM448 128h27v27h-27zM480 128h27v27h-27zM768 128h27v27h-27zM800 128h27v27h-27zM832 128h27v27h-27z"/><path class="lg-o" fill="currentColor" d="M544 0h27v27h-27zM576 0h27v27h-27zM608 0h27v27h-27zM640 0h27v27h-27zM672 0h27v27h-27zM704 0h27v27h-27zM544 32h27v27h-27zM704 32h27v27h-27zM544 64h27v27h-27zM704 64h27v27h-27zM544 96h27v27h-27zM704 96h27v27h-27zM544 128h27v27h-27zM704 128h27v27h-27zM544 160h27v27h-27zM704 160h27v27h-27zM544 192h27v27h-27zM576 192h27v27h-27zM608 192h27v27h-27zM640 192h27v27h-27zM672 192h27v27h-27zM704 192h27v27h-27z"/></svg><span class="ver">0.5.2-alpha</span></a>
+ <span class="path"><a href="../#docs"><b>docs</b></a><i>/</i>#kit</span>
+ <span class="top-r"><a class="gh lnk" href="https://github.com/estebanaraya/zoneos" target="_blank" rel="noopener">GitHub ↗</a></span>
+</header>
+<div class="doc">
+ <nav class="toc" aria-label="Sections">
+  <ul class="list" role="list">
+   <li><a class="it sec st" href="#components-and-tokens"><span class="it-n">01</span><span class="it-l">Components and tokens</span></a></li>
+  </ul>
+  <div class="col-f">
+   <a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">Releases<span aria-hidden="true"> ↗</span></a>
+   <a class="lnk" href="../guide/">Guide</a>
+   <a class="lnk" href="../reference/">Reference</a>
+  </div>
+ </nav>
+ <main class="read" id="main">
+  <nav class="trail" aria-label="Breadcrumb"><a class="tg" href="../#docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>kit</b></nav>
+  <article class="md">
+<h1 id="zoneos-component-kit">zoneOS component kit</h1>
+<h2 id="components-and-tokens">Components and tokens</h2>
+<p>Explore the components and appearance controls below.</p>
+  <iframe title="zoneOS component preview" src="./preview.html" style="display:block;width:100%;border:0" onload="const f=this;const resize=()=>f.style.height=f.contentDocument.documentElement.scrollHeight+'px';new ResizeObserver(resize).observe(f.contentDocument.body);resize()"></iframe>
+</article>
+  <p class="rel"><span class="rel-k">See also</span><a class="tg" href="../reference/"><span aria-hidden="true">#</span>reference</a> <a class="tg" href="../#install-steps"><span aria-hidden="true">#</span>install-steps</a></p>
+ </main>
+</div>
+<script>
+(()=>{
+const hs=[...document.querySelectorAll('.md h2[id]')],row=document.querySelector('.toc .list');
+const ls=new Map([...row.querySelectorAll('.sec')].map(a=>[a.hash.slice(1),a]));
+const calm=matchMedia('(prefers-reduced-motion: reduce)');let cur=null;
+const pick=()=>{
+ const top=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+8;let id=null;
+ for(const h of hs){if(h.getBoundingClientRect().top<=top)id=h.id;else break}
+ if(hs.length&&innerHeight+scrollY>=document.documentElement.scrollHeight-2)id=hs[hs.length-1].id;
+ if(id===cur)return;
+ if(cur&&ls.has(cur))ls.get(cur).removeAttribute('aria-current');
+ cur=id;const a=id&&ls.get(id);if(!a)return;
+ a.setAttribute('aria-current','location');
+ if(row.scrollWidth>row.clientWidth)row.scrollTo({left:a.offsetLeft-12,behavior:calm.matches?'auto':'smooth'});
+};
+addEventListener('scroll',pick,{passive:true});addEventListener('resize',pick);pick();
+})();
+</script>
+</body>
+</html>

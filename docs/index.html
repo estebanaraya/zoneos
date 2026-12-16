@@ -1,347 +1,418 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>zoneOS: HUD, UI, and PDA overhaul 0.5.1-alpha</title>
-<link rel="stylesheet" href="manual.css">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="web.css" media="screen">
-<link rel="stylesheet" href="zoneos.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zoneOS</title>
+<meta name="description" content="zoneOS: HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<style>
+:root{
+ color-scheme:dark;
+ --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+ /* MD3 dark neutrals: one surface ramp, two outlines */
+ /* zoneOS tokens (docs/zoneos.css): surface.ground, surface.panel, ink.1, ink.2, line.frame, line.hairline, state.warn */
+ --surface:#000000;--sc-lowest:#000000;--sc-low:#0D0D0D;--sc:#0D0D0D;
+ --on-surface:#F2F2F2;--on-surface-v:#9A9A9A;
+ --outline:#3D3D3D;--outline-v:#2D2D2D;
+ --warn:#FFB159;--logo-ground:#1D0706;--logo-off:#45161A;--logo-ink:#A38E8A;
+ /* derived, no token yet: raised rows, menus and a third ink */
+ --sc-high:#161616;--sc-highest:#1F1F1F;--on-surface-m:#6E6E6E;
+ --primary:#6AFF59;--on-primary:#000000;--primary-container:#233d20;--on-primary-container:#d8f0d4;--secondary-container:#232f22;--on-secondary-container:#dfecdd;
+ /* type scale */
+ --t-title:500 13px/20px var(--mono);
+ --t-body:400 13px/20px var(--mono);
+ --t-body-s:400 12px/18px var(--mono);
+ --t-label:500 11px/16px var(--mono);
+ --t-prose:400 14px/22px var(--sans);
+ /* shape, spacing, motion */
+ --r-xs:4px;--r-s:6px;
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+ --ease:cubic-bezier(.2,0,0,1);--ease-dec:cubic-bezier(.05,.7,.1,1);--d-s:120ms;--d-m:220ms;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--surface);color:var(--on-surface);font:var(--t-body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+[hidden]{display:none!important}
+
+/* state layers */
+.st{position:relative;isolation:isolate}
+.st::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;z-index:-1;transition:opacity var(--d-s) var(--ease)}
+.st:hover::before{opacity:.06}
+.st:focus-visible::before{opacity:.1}
+.st:active::before{opacity:.12}
+
+/* app shell */
+.app{display:grid;grid-template-columns:208px 336px minmax(0,1fr);grid-template-rows:40px minmax(0,1fr) 44px;height:100vh;height:100dvh}
+.top{grid-row:1}.cli{grid-row:3}
+.c1{grid-row:2;grid-column:1}.c2{grid-row:2;grid-column:2}.c3{grid-row:2;grid-column:3}
+.top,.cli{grid-column:1/4;display:flex;align-items:center;gap:var(--s4);padding:0 var(--s4);background:var(--sc-lowest)}
+.top{border-bottom:1px solid var(--outline-v)}
+.cli{border-top:1px solid var(--outline-v);position:relative}
+.brand{display:flex;align-items:center;gap:var(--s3);font:var(--t-title)}
+.logo{display:block;flex:none}
+.logo,.plate-l{color:var(--primary)}
+.plate{margin:0 0 var(--s5);padding:var(--s6) var(--s5);background:var(--logo-ground);border:1px solid var(--outline);border-radius:var(--r-s);display:grid;place-items:center}
+.plate-l{display:block;width:min(100%,560px);height:auto}
+
+.ver{font:var(--t-label);color:var(--on-surface-m);white-space:nowrap}
+.path{font:var(--t-body-s);color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.path b{color:var(--on-surface);font-weight:500}
+.path i{font-style:normal;color:var(--on-surface-m);padding:0 6px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:var(--s4);white-space:nowrap;font:var(--t-body-s);color:var(--on-surface-v)}
+.theme-now{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:1px;background:var(--primary)}
+.clock{color:var(--on-surface);font-variant-numeric:tabular-nums}
+.back{display:none}
+
+/* columns */
+.col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--outline-v)}
+.c1{background:var(--sc-low)}
+.c2{background:var(--sc-lowest)}
+.c3{border-right:0;background:var(--surface)}
+.list{list-style:none;margin:0;padding:var(--s2) 0;overflow:auto;flex:1;min-height:0}
+.col-f{flex:none;display:flex;flex-direction:column;gap:6px;padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--outline-v);font:var(--t-body-s)}
+.col-f .lnk{color:var(--on-surface-v);text-decoration:none}
+.col-f .lnk:hover{color:var(--on-surface)}
+
+/* list items: section and command */
+.it{display:flex;width:100%;align-items:center;gap:var(--s3);padding:0 var(--s4);color:var(--on-surface-v);transition:color var(--d-s) var(--ease)}
+.it::after{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:0 2px 2px 0;background:var(--primary);transform:scaleY(0);transition:transform var(--d-m) var(--ease-dec)}
+.it[aria-current=true]{color:var(--on-surface);background:var(--sc-high)}
+.it[aria-current=true]::after{transform:scaleY(1)}
+.sec{height:36px;font:var(--t-title)}
+.it-n{font:var(--t-label);color:var(--on-surface-m);width:16px}
+.it-c{margin-left:auto;font:var(--t-label);color:var(--on-surface-m)}
+.sec[aria-current=true] .it-n{color:var(--primary)}
+.cmd{flex-direction:column;align-items:stretch;gap:2px;padding:var(--s2) var(--s4)}
+.cmd-l{display:flex;align-items:center;gap:var(--s2);font:var(--t-title);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmd-d{display:flex;align-items:center;gap:var(--s2);font:var(--t-body-s);color:var(--on-surface-m);padding-left:18px;min-width:0}
+.hs{color:var(--on-surface-m);width:10px;flex:none}
+.cmd[aria-current=true] .hs{color:var(--primary)}
+.cmd[aria-current=true] .cmd-d{color:var(--on-surface-v)}
+.sw{width:8px;height:8px;border-radius:1px;background:var(--sw);flex:none;margin-left:auto}
+
+/* output */
+.out-w{flex:1;min-height:0;overflow:auto;padding:var(--s5) var(--s6) var(--s6)}
+.out-w:focus{outline:none}
+.out{max-width:1040px}
+.out.run .out-b{animation:open var(--d-m) var(--ease-dec)}
+@keyframes open{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.out.run .out-b{animation:none}.it::after{transition:none}}
+.trail{display:flex;align-items:center;gap:6px;margin:0 0 var(--s2);font:var(--t-body-s);color:var(--on-surface-v)}
+.trail i{font-style:normal;color:var(--on-surface-m)}
+.trail b{font-weight:500;color:var(--on-surface)}
+.trail b span{color:var(--primary)}
+.out-t{margin:0 0 var(--s5);font:700 20px/28px var(--mono);color:var(--on-surface);letter-spacing:-.01em}
+.tg{display:inline-block;line-height:20px;padding:0 6px;border-radius:var(--r-xs);background:var(--sc-high);color:var(--on-surface);font:var(--t-body-s);text-decoration:none;white-space:nowrap;vertical-align:baseline;transition:background var(--d-s) var(--ease),color var(--d-s) var(--ease)}
+.tg span{color:var(--primary)}
+.tg:hover{background:var(--sc-highest);color:var(--primary)}
+.tg:focus-visible{outline-offset:0}
+.prose .tg,.kv dd .tg,.d-v .tg,.note .tg,.tbl td .tg{margin:0 1px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding-top:var(--s4);border-top:1px solid var(--outline-v)}
+.rel-k{font:var(--t-label);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m);margin-right:var(--s2)}
+.out .out-b>*+*{margin-top:var(--s5)}
+.out .out-b>.note{margin-top:var(--s4)}
+.shot{margin:0;border:1px solid var(--outline-v);border-radius:var(--r-s);overflow:hidden;background:var(--sc-lowest)}
+.shot-bar{display:flex;align-items:center;gap:var(--s3);height:32px;padding:0 var(--s3);border-bottom:1px solid var(--outline-v);font:var(--t-label);color:var(--on-surface-v)}
+.shot-t{color:var(--on-surface)}
+.shot-t::before{content:"";display:inline-block;width:6px;height:6px;border-radius:0;background:var(--primary);margin-right:var(--s2);vertical-align:1px}
+.shot-m{margin-left:auto;color:var(--on-surface-m)}
+.shot img{display:block;width:auto;max-width:100%;height:auto}
+/* detail layouts: media pages show the shot at its own size, then facts beside notes; text pages keep a reading width */
+.out-w{container-type:inline-size}
+.out.media .shot{width:fit-content;max-width:100%}
+.out.text{max-width:760px}
+.det{display:grid;gap:var(--s5);align-items:start}
+.det-n{display:flex;flex-direction:column;gap:var(--s3)}
+.det-n::before{content:"Notes";font:var(--t-label);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m)}
+.det-n .prose{max-width:none}
+.det-n .note{max-width:none}
+@container (min-width:720px){
+ .det{grid-template-columns:minmax(0,5fr) minmax(0,4fr);column-gap:var(--s6)}
+ .det>:only-child{grid-column:1/-1}
+ .det>.det-n:only-child{max-width:68ch}
+ .det-n{padding-top:12px;border-top:1px solid var(--outline-v)}
+}
+/* media pages on wide screens: text to read on the left, the shot on the right and held in view, wide tables underneath.
+   Only the grid moves them. The markup keeps the shot first, which leaves it on top on phones */
+.read{display:flex;flex-direction:column;gap:var(--s5);container-type:inline-size;min-width:0}
+@container (min-width:760px){
+ .out.media{max-width:1280px}
+ .out.media .out-b{display:grid;grid-template-columns:minmax(280px,2fr) minmax(0,3fr);column-gap:var(--s6);row-gap:var(--s5);align-items:start}
+ .out.media .out-b>*{margin-top:0}
+ .out.media .out-b>.shot{position:sticky;top:0;grid-column:2;grid-row:1}
+ .out.media .out-b>.read{grid-column:1;grid-row:1}
+ .out.media .out-b>.grp{grid-column:1/-1}
+}
+.kv{margin:0;border-top:1px solid var(--outline-v)}
+.kv>div{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:var(--s5);padding:10px 0;border-bottom:1px solid var(--outline-v)}
+.kv dt,.kv dd{margin:0}
+.kv dt{font:var(--t-label);letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-m);padding-top:2px}
+.kv dd{font:var(--t-body);color:var(--on-surface)}
+.kv dd .tag{margin-left:var(--s2);vertical-align:1px}
+.prose{margin:0;font:var(--t-prose);color:var(--on-surface-v);max-width:68ch}
+.note{display:flex;flex-direction:column;gap:6px;margin:0;padding:var(--s3) var(--s4) 14px;max-width:68ch;border:1px solid var(--outline-v);border-radius:var(--r-s);background:var(--sc-low)}
+.note-k{display:flex;align-items:center;gap:var(--s2);font:var(--t-label);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m)}
+.note-k::before{content:"";width:6px;height:6px;border-radius:0;background:var(--outline);flex:none}
+.note-t{font:400 13px/21px var(--sans);color:var(--on-surface-v)}
+.note.status .note-k{color:var(--warn)}
+.note.status .note-k::before{background:var(--warn)}
+.tag.wip{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.note.tip .note-k::before,.note.try .note-k::before{background:var(--on-surface-v)}
+.note.legal{background:none;border-style:dashed}
+.grp{display:flex;flex-direction:column;gap:var(--s3)}
+.grp-h{margin:0;display:flex;align-items:center;gap:var(--s2);font:700 11px/16px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m)}
+.tag{display:inline-block;line-height:16px;align-items:center;height:18px;padding:0 6px;border:1px solid var(--outline);border-radius:3px;font:var(--t-label);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-v);white-space:nowrap}
+.tbl-w{overflow-x:auto;border:1px solid var(--outline-v);border-radius:var(--r-s)}
+.tbl{border-collapse:collapse;width:100%;font:var(--t-body-s)}
+.tbl th{text-align:left;font:var(--t-label);letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-m);padding:8px var(--s3);border-bottom:1px solid var(--outline-v);background:var(--sc-low);white-space:nowrap}
+.tbl td{padding:9px var(--s3);border-bottom:1px solid var(--outline-v);color:var(--on-surface-v);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{color:var(--on-surface);white-space:nowrap}
+.tbl tr.on td{background:var(--sc-high);color:var(--on-surface)}
+.tbl tr.on td:first-child{box-shadow:inset 2px 0 var(--primary)}
+kbd{font:var(--t-label);padding:1px 6px;border:1px solid var(--outline);border-bottom-width:2px;border-radius:3px;color:var(--on-surface)}
+.diff{list-style:none;margin:0;padding:0;border-top:1px solid var(--outline-v)}
+.diff li{display:flex;gap:var(--s4);padding:9px 0 9px 20px;border-bottom:1px solid var(--outline-v);position:relative}
+.diff li::before{content:"";position:absolute;left:2px;top:16px;width:6px;height:6px;background:var(--primary)}
+.d-k{flex:0 0 200px;color:var(--on-surface);font-weight:500}
+.d-v{flex:1;min-width:0}
+.d-v{color:var(--on-surface-v)}
+.steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--outline-v)}
+.steps li{display:flex;gap:var(--s4);padding:12px 0;border-bottom:1px solid var(--outline-v)}
+.steps .n{color:var(--primary);font:var(--t-label);padding-top:3px}
+.steps p{margin:0;font:var(--t-prose);color:var(--on-surface)}
+.lnk{color:var(--primary);text-underline-offset:3px;text-decoration-thickness:1px}
+.act{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--s3);height:36px;padding:0 var(--s4);border-radius:var(--r-xs);background:var(--primary);color:var(--on-primary);font:var(--t-title);text-decoration:none}
+
+/* command line */
+.cli-ps{font:var(--t-body-s);color:var(--on-surface-m);white-space:nowrap}
+.cli-ps b{color:var(--primary);font-weight:500}
+.cli-in{flex:1;min-width:0;height:100%;background:none;border:0;color:var(--on-surface);font:var(--t-body);caret-color:var(--primary)}
+.cli-in::placeholder{color:var(--on-surface-m)}
+.cli-in:focus{outline:none}
+.cli:focus-within{box-shadow:inset 0 1px 0 var(--primary)}
+.keys{display:flex;gap:var(--s4);font:var(--t-label);color:var(--on-surface-m);white-space:nowrap}
+.keys kbd{color:var(--on-surface-v);margin-right:4px}
+.menu{position:absolute;left:var(--s4);bottom:calc(100% + 6px);width:min(560px,calc(100% - 32px));max-height:320px;overflow:auto;margin:0;padding:var(--s1) 0;list-style:none;background:var(--sc-highest);border:1px solid var(--outline);border-radius:var(--r-s);box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:5}
+.menu li{display:flex;gap:var(--s3);padding:7px var(--s3);font:var(--t-body-s);color:var(--on-surface-v);cursor:pointer}
+.menu li b{color:var(--on-surface);font-weight:500;white-space:nowrap}
+.menu li span{color:var(--on-surface-m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu li[aria-selected=true]{background:var(--sc-high);box-shadow:inset 2px 0 var(--primary)}
+.msg{font:var(--t-body-s);color:var(--on-surface-v)}
+
+/* medium: narrower columns, keys hidden */
+@media (max-width:1180px){
+ .app{grid-template-columns:184px 300px minmax(0,1fr)}
+ .out-w{padding:var(--s4) var(--s5) var(--s5)}
+ .keys{display:none}
+}
+/* phone: one column at a time, drilling deeper */
+@media (max-width:760px){
+ body{overflow:auto}
+ .app{grid-template-columns:1fr;grid-template-rows:48px minmax(0,1fr) 48px}
+ .top{padding:0 var(--s2) 0 var(--s3);gap:var(--s2)}
+ .top-r .gh,.ver,.clock,#theme-k{display:none}
+ .back{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:var(--r-xs);font:var(--t-title);color:var(--on-surface)}
+ .app[data-level="1"] .back,.app[data-level="2"] .back{display:inline-grid}
+ .app[data-level="0"] .back{display:none}
+ .top,.cli{grid-column:1}
+ .col{grid-column:1;grid-row:2;border-right:0}
+ .app[data-level="0"] .c2,.app[data-level="0"] .c3,
+ .app[data-level="1"] .c1,.app[data-level="1"] .c3,
+ .app[data-level="2"] .c1,.app[data-level="2"] .c2{display:none}
+ .sec{height:48px}
+ .cmd{padding:10px var(--s4)}
+ .out-w{padding:var(--s4)}
+ .kv>div{grid-template-columns:1fr;row-gap:4px}
+ .diff li{display:block}
+ .d-k,.d-v{display:block}
+ .d-v{margin-top:2px}
+ .shot-m{display:none}
+ .cli{padding:0 var(--s3)}
+ .cli-ps{display:none}
+ .menu{left:var(--s2);width:calc(100% - 16px)}
+}
+</style>
 </head>
 <body>
-<nav class="webbar"><span class="name">zoneOS guide</span><a href="https://github.com/estebanaraya/zoneos/releases">Download the release</a><a href="https://github.com/estebanaraya/zoneos/issues">Report an issue</a><a href="https://github.com/estebanaraya/zoneos">Repository</a></nav>
-
-<section class="first cover lead-logo">
-  <img class="logo" src="img/zos-logo.png" alt="zoneOS">
-  <h1>HUD, UI, and PDA overhaul</h1>
-  <p class="sub">0.5.1-alpha · public alpha for testing · 2026-11-19</p>
-  <p class="lead big">Your HUD and interfaces evolve as you upgrade your PDA, giving a fresh experience as you progress. If you want to keep a specific look, you can always go into the settings and customize it exactly the way you want it.</p>
-  <div class="hero">
-    <figure><img class="on-screen" src="img/zos-startup-anim.gif" alt="The zoneOS start animation"><img class="on-print" src="img/zos-startup.jpg" alt=""><figcaption><b>The start animation</b></figcaption></figure>
-    <figure><img src="img/zos-themes-pda.jpg" alt=""><figcaption><b>Unique themes per faction</b> Promin at PDA 1 to 4, then Clear Sky and Duty</figcaption></figure>
+<div class="app" data-level="2">
+ <header class="top">
+  <button class="back st" id="back" type="button" aria-label="Back">←</button>
+  <span class="brand"><svg class="logo" width="57" height="14" viewBox="0 0 891 219" role="img" aria-label="zoneOS"><path fill="#F2F2F2" d="M0 0h27v27h-27zM32 0h27v27h-27zM64 0h27v27h-27zM128 0h27v27h-27zM160 0h27v27h-27zM192 0h27v27h-27zM256 0h27v27h-27zM352 0h27v27h-27zM416 0h27v27h-27zM448 0h27v27h-27zM480 0h27v27h-27zM768 0h27v27h-27zM800 0h27v27h-27zM832 0h27v27h-27zM64 32h27v27h-27zM128 32h27v27h-27zM192 32h27v27h-27zM256 32h27v27h-27zM288 32h27v27h-27zM352 32h27v27h-27zM416 32h27v27h-27zM768 32h27v27h-27zM32 64h27v27h-27zM128 64h27v27h-27zM192 64h27v27h-27zM256 64h27v27h-27zM320 64h27v27h-27zM352 64h27v27h-27zM416 64h27v27h-27zM448 64h27v27h-27zM768 64h27v27h-27zM800 64h27v27h-27zM0 96h27v27h-27zM128 96h27v27h-27zM192 96h27v27h-27zM256 96h27v27h-27zM352 96h27v27h-27zM416 96h27v27h-27zM832 96h27v27h-27zM0 128h27v27h-27zM32 128h27v27h-27zM64 128h27v27h-27zM128 128h27v27h-27zM160 128h27v27h-27zM192 128h27v27h-27zM256 128h27v27h-27zM352 128h27v27h-27zM416 128h27v27h-27zM448 128h27v27h-27zM480 128h27v27h-27zM768 128h27v27h-27zM800 128h27v27h-27zM832 128h27v27h-27z"/><path class="lg-o" fill="currentColor" d="M544 0h27v27h-27zM576 0h27v27h-27zM608 0h27v27h-27zM640 0h27v27h-27zM672 0h27v27h-27zM704 0h27v27h-27zM544 32h27v27h-27zM704 32h27v27h-27zM544 64h27v27h-27zM704 64h27v27h-27zM544 96h27v27h-27zM704 96h27v27h-27zM544 128h27v27h-27zM704 128h27v27h-27zM544 160h27v27h-27zM704 160h27v27h-27zM544 192h27v27h-27zM576 192h27v27h-27zM608 192h27v27h-27zM640 192h27v27h-27zM672 192h27v27h-27zM704 192h27v27h-27z"/></svg><span class="ver">0.5.2-alpha</span></span>
+  <span class="path" id="path"><b>about</b><i>/</i>#about</span>
+  <span class="sr" id="title" hidden>#about</span>
+  <span class="top-r">
+   <span class="theme-now"><span class="dot" aria-hidden="true"></span><span id="theme-k">zoneOS</span></span>
+   <a class="gh lnk" href="https://github.com/estebanaraya/zoneos" target="_blank" rel="noopener">GitHub ↗</a>
+   <span class="clock" id="clock">07:38</span>
+  </span>
+ </header>
+ <nav class="col c1" aria-label="Sections">
+  <ul class="list" role="list"><li><button class="it sec st" type="button" id="s-about" data-sec="about" aria-current="true" tabindex="0"><span class="it-n">01</span><span class="it-l">about</span><span class="it-c">4</span></button></li><li><button class="it sec st" type="button" id="s-screens" data-sec="screens" aria-current="false" tabindex="-1"><span class="it-n">02</span><span class="it-l">screens</span><span class="it-c">5</span></button></li><li><button class="it sec st" type="button" id="s-hud" data-sec="hud" aria-current="false" tabindex="-1"><span class="it-n">03</span><span class="it-l">hud</span><span class="it-c">5</span></button></li><li><button class="it sec st" type="button" id="s-inventory" data-sec="inventory" aria-current="false" tabindex="-1"><span class="it-n">04</span><span class="it-l">inventory</span><span class="it-c">5</span></button></li><li><button class="it sec st" type="button" id="s-themes" data-sec="themes" aria-current="false" tabindex="-1"><span class="it-n">05</span><span class="it-l">themes</span><span class="it-c">15</span></button></li><li><button class="it sec st" type="button" id="s-maps" data-sec="maps" aria-current="false" tabindex="-1"><span class="it-n">06</span><span class="it-l">maps</span><span class="it-c">7</span></button></li><li><button class="it sec st" type="button" id="s-install" data-sec="install" aria-current="false" tabindex="-1"><span class="it-n">07</span><span class="it-l">install</span><span class="it-c">4</span></button></li><li><button class="it sec st" type="button" id="s-changelog" data-sec="changelog" aria-current="false" tabindex="-1"><span class="it-n">08</span><span class="it-l">changelog</span><span class="it-c">2</span></button></li><li><button class="it sec st" type="button" id="s-docs" data-sec="docs" aria-current="false" tabindex="-1"><span class="it-n">09</span><span class="it-l">docs</span><span class="it-c">4</span></button></li></ul>
+  <div class="col-f">
+   <a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">Releases<span aria-hidden="true"> ↗</span></a>
+   <a class="lnk" href="guide/" target="_blank" rel="noopener">Guide<span aria-hidden="true"> ↗</span></a>
+   <a class="lnk" href="reference/" target="_blank" rel="noopener">Reference<span aria-hidden="true"> ↗</span></a>
   </div>
-</section>
-
-<section class="full">
-  <h2>The HUD evolves with your PDA</h2>
-  <p class="lead">Gen 1 phosphor, Gen 2 smoked glass, Gen 3 dark glass, Gen 4 clear glass, top to bottom. HUD style is Follow PDA by default; pick one look to keep it.</p>
-  <img src="img/zos-hud-tiers.jpg" alt="">
-</section>
-
-<section class="full">
-  <h2>Themes on the HUD</h2>
-  <p class="lead">Your faction by default, or Promin, ROMEO or one of 12 factions. Gen 1 under Duty, Freedom, Ecologist and ROMEO.</p>
-  <img src="img/zos-themes-hud.jpg" alt="">
-</section>
-
-<section>
-  <h2>HUD looks</h2>
-  <p class="lead">Each row: the whole frame, the clock and bars, the vitals when low, the minimap. Promin theme.</p>
-  <div class="row"><div class="lbl">Gen 1</div><div class="grid g4">
-    <figure><img src="img/zos-gen1.jpg" alt=""><figcaption><b>PDA 1, or none</b> phosphor on black</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.86;--w:.14;--h:.14"><img src="img/zos-gen1.jpg" alt=""></div><figcaption>Clock and bars</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.7;--w:.28;--h:.28"><img src="img/zos-gen1-low.jpg" alt=""></div><figcaption>Vitals low</figcaption></figure>
-    <figure><div class="crop" style="--x:.74;--y:.72;--w:.26;--h:.26"><img src="img/zos-gen1.jpg" alt=""></div><figcaption>Minimap as a phosphor poster</figcaption></figure>
-  </div></div>
-  <div class="row"><div class="lbl">Gen 2</div><div class="grid g4">
-    <figure><img src="img/zos-gen2.jpg" alt=""><figcaption><b>KilTrak v2.0</b> tinted smoked glass</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.86;--w:.14;--h:.14"><img src="img/zos-gen2.jpg" alt=""></div><figcaption>Clock and bars</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.7;--w:.28;--h:.28"><img src="img/zos-gen2-low.jpg" alt=""></div><figcaption>Vitals low</figcaption></figure>
-    <figure><div class="crop" style="--x:.74;--y:.72;--w:.26;--h:.26"><img src="img/zos-gen2.jpg" alt=""></div><figcaption>Minimap, grey in the glass tint</figcaption></figure>
-  </div></div>
-  <div class="row"><div class="lbl">Gen 3</div><div class="grid g4">
-    <figure><img src="img/zos-gen3.jpg" alt=""><figcaption><b>v3.1</b> dark neutral glass</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.86;--w:.14;--h:.14"><img src="img/zos-gen3.jpg" alt=""></div><figcaption>Clock and bars</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.7;--w:.28;--h:.28"><img src="img/zos-gen3-low.jpg" alt=""></div><figcaption>Vitals low: the warning colours</figcaption></figure>
-    <figure><div class="crop" style="--x:.74;--y:.72;--w:.26;--h:.26"><img src="img/zos-gen3.jpg" alt=""></div><figcaption>Minimap in colour</figcaption></figure>
-  </div></div>
-  <div class="row"><div class="lbl">Gen 4</div><div class="grid g4">
-    <figure><img src="img/zos-gen4.jpg" alt=""><figcaption><b>Milspec</b> clear glass in white</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.86;--w:.14;--h:.14"><img src="img/zos-gen4.jpg" alt=""></div><figcaption>Clock and bars</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.7;--w:.28;--h:.28"><img src="img/zos-gen4-low.jpg" alt=""></div><figcaption>Vitals low</figcaption></figure>
-    <figure><div class="crop" style="--x:.74;--y:.72;--w:.26;--h:.26"><img src="img/zos-gen4.jpg" alt=""></div><figcaption>Minimap in colour</figcaption></figure>
-  </div></div>
-</section>
-
-<section class="full">
-  <h2>The start animation</h2>
-  <p class="lead">At a full HUD startup the zoneOS mark builds itself over the crosshair in the look of your PDA. Under the ROMEO theme the ROMEO takeover plays instead.</p>
-  <img src="img/zos-startup.jpg" alt="">
-</section>
-
-<section>
-  <h2>PDA screens</h2>
-  <p class="lead">The screen follows the PDA you carry. Home, Promin theme.</p>
-  <div class="grid g4">
-    <figure><img src="img/zos-scr-green.jpg" alt=""><figcaption><b>PDA 1</b> Phosphor, green</figcaption></figure>
-    <figure><img src="img/zos-scr-amber.jpg" alt=""><figcaption><b>PDA 1</b> Phosphor, amber</figcaption></figure>
-    <figure><img src="img/zos-scr-paper-white.jpg" alt=""><figcaption><b>KilTrak v2.0</b> E-paper, paper white</figcaption></figure>
-    <figure><img src="img/zos-scr-paper-black.jpg" alt=""><figcaption><b>KilTrak v2.0</b> E-paper, paper black</figcaption></figure>
-    <figure><img src="img/zos-scr-colour-white.jpg" alt=""><figcaption><b>v3.1</b> Colour e-paper, white</figcaption></figure>
-    <figure><img src="img/zos-scr-colour-black.jpg" alt=""><figcaption><b>v3.1</b> Colour e-paper, black</figcaption></figure>
-    <figure><img src="img/zos-scr-oled.jpg" alt=""><figcaption><b>Milspec</b> OLED: true black, full colour</figcaption></figure>
-    <figure><img src="img/zos-scr-night.jpg" alt=""><figcaption><b>Milspec</b> night look, in green</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Themes</h2>
-  <p class="lead">Theme (Settings, PDA look) colours the PDA, the HUD and the inventory, on every screen but night vision. Promin across the four PDAs, then Clear Sky and Duty.</p>
-  <div class="grid g4">
-    <figure><img src="img/zos-scr-green.jpg" alt=""><figcaption><b>Promin</b> PDA 1</figcaption></figure>
-    <figure><img src="img/zos-scr-paper-white.jpg" alt=""><figcaption><b>Promin</b> KilTrak v2.0</figcaption></figure>
-    <figure><img src="img/zos-scr-colour-black.jpg" alt=""><figcaption><b>Promin</b> v3.1</figcaption></figure>
-    <figure><img src="img/zos-scr-oled.jpg" alt=""><figcaption><b>Promin</b> Milspec</figcaption></figure>
-  </div>
-  <div class="grid g2" style="margin-top:12px">
-    <figure><img src="img/zos-theme-csky.jpg" alt=""><figcaption><b>Clear Sky</b></figcaption></figure>
-    <figure><img src="img/zos-theme-duty-phosphor.jpg" alt=""><figcaption><b>Duty</b></figcaption></figure>
-  </div>
-  <div class="grid g4" style="margin-top:12px">
-    <figure><img src="img/zos-inv-duty.jpg" alt=""><figcaption><b>Duty</b> loot on Gen 2 glass</figcaption></figure>
-    <figure><img src="img/zos-trade-romeo.jpg" alt=""><figcaption><b>ROMEO</b> trade on Gen 4 glass</figcaption></figure>
-    <figure><div class="crop" style="--x:.25;--y:.2;--w:.6;--h:.6"><img src="img/zos-set-look.jpg" alt=""></div><figcaption><b>Settings, PDA look</b> Theme by emblem, Screen, Text size, Task colour</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Inventory glass</h2>
-  <p class="lead">Inventory, trade and loot are see-through glass over the game, in the look of your PDA. Flat is a choice in Settings, Inventory.</p>
-  <div class="grid g3">
-    <figure><img src="img/zos-inv-gen1.jpg" alt=""><figcaption><b>Gen 1</b> phosphor on black</figcaption></figure>
-    <figure><img src="img/zos-inv-gen2.jpg" alt=""><figcaption><b>Gen 2</b> smoked glass</figcaption></figure>
-    <figure><img src="img/zos-inv-gen3.jpg" alt=""><figcaption><b>Gen 3</b> dark glass</figcaption></figure>
-    <figure><img src="img/zos-inv-gen4.jpg" alt=""><figcaption><b>Gen 4</b> tinted, etched frame</figcaption></figure>
-    <figure><img src="img/zos-trade.jpg" alt=""><figcaption><b>Trade</b> Sellable and Not for sale set apart</figcaption></figure>
-    <figure><img src="img/zos-inv-flat.jpg" alt=""><figcaption><b>Flat</b></figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>The new inventory</h2>
-  <p class="lead">Built-in support for rigs, battle belts, and magazines, with Mags Reloaded, AMP and Minimal SOTA+ Complete.</p>
-  <div class="grid g3">
-    <figure><img src="img/zos-inv-gen3.jpg" alt=""><figcaption><b>Inventory glass</b> loot on Gen 3 glass</figcaption></figure>
-    <figure><img src="img/zos-inv-mags.jpg" alt=""><figcaption><b>Magazines</b> their rounds and the ammo type of the round on top</figcaption></figure>
-    <figure><img src="img/zos-inv-band.jpg" alt=""><figcaption><b>Battle belt and rig</b> the belt's box and pouch boxes, Belt slots, Ready supplies with F1 to F4, the rig's Plate and Pouch boxes and its pockets</figcaption></figure>
-    <figure><img src="img/zos-inv-pouch.jpg" alt=""><figcaption><b>A pouch on the belt</b> dropped on its box</figcaption></figure>
-    <figure><img src="img/zos-inv-mag-card.jpg" alt=""><figcaption><b>Magazine card</b> Loaded rounds and Round on top</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Inventory, trade, loot</h2>
-  <p class="lead">Frames from 0.4.0-alpha (2026-11-05): the functions stand, the look has changed.</p>
-  <div class="grid g3">
-    <figure><img src="img/inv-fold.jpg" alt=""><figcaption><b>Backpack accordion</b> while looting</figcaption></figure>
-    <figure><img src="img/inv-drop.jpg" alt=""><figcaption><b>Drops onto equipment</b> module on Promin, filter on helmet, scope swap</figcaption></figure>
-    <figure><img src="img/inv-details.jpg" alt=""><figcaption><b>Item details</b> with the upgrade tree</figcaption></figure>
-    <figure><img src="img/inv-rig.jpg" alt=""><figcaption><b>Rig preview</b> in item details</figcaption></figure>
-    <figure><img src="img/inv-card.jpg" alt=""><figcaption><b>Item details sheet</b></figcaption></figure>
-    <figure><img src="img/tr-loot-details.jpg" alt=""><figcaption><b>Item details</b> while looting</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>PDA pages</h2>
-  <p class="lead">Home is a 0.5.1 capture; the other pages are 0.4.0-alpha frames (2026-11-05) in that build's look.</p>
-  <div class="grid g4">
-    <figure><img src="img/zos-scr-oled.jpg" alt=""><figcaption><b>Home</b></figcaption></figure>
-    <figure><img src="img/pg-tasks.jpg" alt=""><figcaption><b>Tasks</b></figcaption></figure>
-    <figure><img src="img/pg-map.jpg" alt=""><figcaption><b>Map</b> levels and world</figcaption></figure>
-    <figure><img src="img/pg-people.jpg" alt=""><figcaption><b>People</b></figcaption></figure>
-    <figure><img src="img/pg-messages.jpg" alt=""><figcaption><b>Messages</b></figcaption></figure>
-    <figure><img src="img/pg-guide.jpg" alt=""><figcaption><b>Guide</b></figcaption></figure>
-    <figure><img src="img/pg-radio.jpg" alt=""><figcaption><b>Radio</b></figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>HUD editor</h2>
-  <p class="lead">Drag each HUD cluster; every HUD setting on its tabs: Layout, Look, ID line, More, Parts and Controls. Open it from MCM or from Profile, Settings, HUD.</p>
-  <div class="grid g4">
-    <figure><div class="crop" style="--x:.575;--y:.15;--w:.415;--h:.6"><img src="img/zos-ed-layout.jpg" alt=""></div><figcaption><b>Layout</b> switch, anchor, offsets, scale, opacity</figcaption></figure>
-    <figure><div class="crop" style="--x:.575;--y:.15;--w:.415;--h:.6"><img src="img/zos-ed-look.jpg" alt=""></div><figcaption><b>Look</b> HUD style, Startup, Lens, Afterglow</figcaption></figure>
-    <figure><div class="crop" style="--x:.575;--y:.15;--w:.415;--h:.6"><img src="img/zos-ed-ident.jpg" alt=""></div><figcaption><b>ID line</b> names, rank, identification time</figcaption></figure>
-    <figure><div class="crop" style="--x:.575;--y:.15;--w:.415;--h:.6"><img src="img/zos-ed-parts.jpg" alt=""></div><figcaption><b>Parts</b> each part of an element on or off</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Crafting and bench</h2>
-  <p class="lead">One grid for every workshop mode, Available only, search; repair and upgrade trees on the same window.</p>
-  <div class="grid g4">
-    <figure><img src="img/zos-craft.jpg" alt=""><figcaption><b>Craft</b> the grid, the components and the toolkit</figcaption></figure>
-    <figure><img src="img/zos-craft-upgrade.jpg" alt=""><figcaption><b>Upgrade</b> the tree with path lines and kit art</figcaption></figure>
-    <figure><img src="img/zos-craft-repair.jpg" alt=""><figcaption><b>Repair</b> replacement parts</figcaption></figure>
-    <figure><img src="img/zos-craft-search.jpg" alt=""><figcaption><b>Search</b> recipes by name</figcaption></figure>
-    <figure><img src="img/cr-available.jpg" alt=""><figcaption><b>Available only</b></figcaption></figure>
-    <figure><img src="img/cr-search.jpg" alt=""><figcaption><b>Search</b> a component</figcaption></figure>
-    <figure><img src="img/cr-bench.jpg" alt=""><figcaption><b>Portable workshop</b></figcaption></figure>
-    <figure><img src="img/cr-cook.jpg" alt=""><figcaption><b>Cooking</b></figcaption></figure>
-    <figure><img src="img/cr-mend.jpg" alt=""><figcaption><b>Mending</b></figcaption></figure>
-    <figure><img src="img/cr-melt.jpg" alt=""><figcaption><b>Artefact melter</b></figcaption></figure>
-    <figure><img src="img/cr-repair.jpg" alt=""><figcaption><b>Repair</b></figcaption></figure>
-    <figure><img src="img/cr-box.jpg" alt=""><figcaption><b>Workshop prompt</b></figcaption></figure>
-    <figure><img src="img/cr-sheet.jpg" alt=""><figcaption><b>Recipe book</b></figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Wearable Devices</h2>
-  <p class="lead">Turn on Follow Wearable Devices (off by default) and each HUD element draws only while a device reads it. Frames from 0.4.0-alpha (2026-11-05), in its looks of the time.</p>
-  <div class="grid g4">
-    <figure><div class="crop" style="--x:0;--y:.895;--w:.14;--h:.09"><img src="img/mod-bare.jpg" alt=""></div><figcaption><b>Promin, no module</b> clock, health, stamina</figcaption></figure>
-    <figure><div class="crop" style="--x:.86;--y:.76;--w:.14;--h:.24"><img src="img/g3.jpg" alt=""></div><figcaption><b>Navigation Unit</b> the minimap</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.795;--w:.18;--h:.19"><img src="img/mod-side.jpg" alt=""></div><figcaption><b>Environmental Module</b> hazard rows</figcaption></figure>
-    <figure><div class="crop" style="--x:0;--y:.9;--w:.14;--h:.075"><img src="img/g4.jpg" alt=""></div><figcaption><b>Ulman's Watch worn</b> bars, no HUD clock</figcaption></figure>
-  </div>
-  <table style="margin-top:4mm">
-    <tr><th>HUD element</th><th>Read by</th></tr>
-    <tr><td>Clock</td><td>Promin, Vektor or Ulman's Watch</td></tr>
-    <tr><td>Vitals and limbs</td><td>Promin or Vektor</td></tr>
-    <tr><td>Hazards</td><td>Environmental Module, Vektor-2M or a Geiger</td></tr>
-    <tr><td>Compass</td><td>Navigation Unit or Vektor</td></tr>
-    <tr><td>Minimap</td><td>Navigation Unit</td></tr>
-    <tr><td>Notifications</td><td>Promin</td></tr>
-  </table>
-</section>
-
-<section>
-  <h2>The HUD while zoomed</h2>
-  <p class="lead">The HUD steps aside while you look through a zoomed rangefinder, and comes back when you lower it. 2026-11-07, the HUD in its look of that build.</p>
-  <div class="grid g2">
-    <figure><img src="img/zos-zoom-held.jpg" alt=""><figcaption><b>KILO5K in hand</b> the HUD draws</figcaption></figure>
-    <figure><img src="img/zos-zoom-on.jpg" alt=""><figcaption><b>Zoomed</b> the HUD is hidden</figcaption></figure>
-  </div>
-</section>
-
-<section>
-  <h2>Reference: features</h2>
-  <div class="cols">
-    <div class="card">
-      <h3>Inventory, trade, loot</h3>
-      <ul class="check">
-        <li>Search as the last Sort tab; in stashes one field searches both panes</li>
-        <li>Type filters; Group by type, stashes too (off by default)</li>
-        <li>Move all and Take all also take folded items; total carry weight under every Sort tab</li>
-        <li>Right-click works on every box; refusal hints when a drop does not fit</li>
-        <li>Drop onto equipment: a module on the Promin, a filter or tank on the helmet or Air box, a scope on a scoped weapon (they swap), an item on an empty Belt box</li>
-        <li>Patches as attachments: drop a patch on its torn outfit to sew it on</li>
-        <li>Equipment pane with the WD slots (Forearm, Wrist, Bracer, Patch, Side)</li>
-        <li>One box per equipment kind; with two primaries the knife key twice draws the sidearm</li>
-        <li>Weapon chips: canted sights (3DSS), tactical lights, weapon kits and Mags Reloaded speed loaders</li>
-        <li>Magazines show their rounds and the round on top; the loadout is one block of pockets, counted by size</li>
-        <li>Chest rigs: Plate and pouches as boxes beside the rig; pockets turn square only when they would scroll</li>
-        <li>Battle belt: its own box with its pouch boxes, Belt slots, one Ready supplies row</li>
-        <li>Item details: floating two-column sheet, Attachments, upgrade tree, a rig's pocket layout</li>
-        <li>Preview before you use: hover a consumable or an artefact to see what it would change</li>
-        <li>Panes fill their space; on ultrawide the frame keeps its 16:9 width at the right edge</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>HUD, PDA and settings</h3>
-      <ul class="check">
-        <li>A HUD in place of the game's own, on its own switch: no PDA, charge or headgear needed</li>
-        <li>HUD style: Gen 1, Gen 2, Gen 3, Gen 4, or Follow PDA (the default: PDA 1 Gen 1, KilTrak Gen 2, v3.1 Gen 3, Milspec Gen 4)</li>
-        <li>Theme: Your faction (the default), Promin, ROMEO or one of 12 factions</li>
-        <li>Screen: Follow PDA by default; Mode, Phosphor and Night pick paper, ink and the night look</li>
-        <li>Every HUD part its own row; Squads on the map By tier by default</li>
-        <li>Name tag of the person you look at</li>
-        <li>Map: filters, pan, zoom, Centre on player, right-click menu; our own marks, or the game's</li>
-        <li>Map mods draw in the look of your screen; Map style Colour shows them as shipped</li>
-        <li>Start on: Home, the Map or the Last screen</li>
-        <li>Text size: Smaller, Default or Large. Icon style: Pixel or Line</li>
-        <li>Settings pages as cards; every setting in the PDA, MCM and the HUD editor in the same words</li>
-        <li>Presets: Default, PROMIN Hardcore, Unrestricted</li>
-        <li>Quick slots fade 4 s after use, or Always shown</li>
-        <li>Talk window and use prompt in the PROMIN look</li>
-        <li>One crafting grid for every workshop mode; bench upgrade trees with path lines</li>
-        <li>Prepare for uninstall: one press readies a save</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section>
-  <h2>Reference: setup</h2>
-  <div class="cols">
-    <div class="card">
-      <h3>Needs</h3>
-      <ul>
-        <li>Modded Exes 2026.10.11 or later (the installer's own exes are older and lack the map widget; below it the mod switches itself off).</li>
-        <li>G.A.M.M.A. (installer 920), WD 0.9.2 or later (required), DX10 or DX11.</li>
-        <li>The PBR engine build (maka-pbr-test) runs the mod; clear the shader cache when you switch engines. Modded Exes with shader bus 7: everything runs, the bus 8 effects fall back. PR 805 (bus v8): everything, on DX10/DX11 with MSAA off; the DX11 rows need DX11.</li>
-        <li>Install <code>Z_PDA_Redesign</code> low in MO2, below G.A.M.M.A.'s UI mods. zoneOS was PDA Redesign up to 0.4.0-alpha, and the folder keeps its name.</li>
-      </ul>
-      <h3>Bus 8 effects and their fallback</h3>
-      <table>
-        <tr><th>Effect</th><th>PR 805 (bus v8)</th><th>PBR, Modded Exes (bus 7)</th></tr>
-        <tr><td>HUD light (DX11)</td><td>Follows the world behind it</td><td>Fixed</td></tr>
-        <tr><td>3D PDA sun glare</td><td>Glint on the glass</td><td>None</td></tr>
-        <tr><td>Weapon menu light</td><td>Masked by hands and weapon</td><td>Depth cut at 1.2 m</td></tr>
-        <tr><td>Inventory glass</td><td>Frosts the world behind it</td><td>A fixed frost grain at Gen 4</td></tr>
-      </table>
-      <p class="lead">Each fallback logs one <code>[pdar]</code> line.</p>
-    </div>
-    <div class="card">
-      <h3>Coming from PDA Redesign 0.4.0</h3>
-      <p>zoneOS adds no item, so a save from 0.4.0 loaded with zoneOS alone loses what 0.4.0 added: its hardware items, its fitted visor modules and its installed thermal modules. The save still loads.</p>
-      <p>To keep the items, enable the uninstall stub, <code>Z_PDA_Redesign_Uninstall_Stub</code>, beside zoneOS: it holds each of them as an inert "(mod removed)" item. Never enable it with PDA Redesign 0.4.0. It is not in this package; ask for it in the issues.</p>
-      <p>Fitted visor modules exist only in the save's record, so to keep them, press Prepare for uninstall in 0.4.0 first.</p>
-      <p>Every player upgrading from 0.4.0 sees Custom on the Presets page until they pick a preset: 0.4.0 stored "Skip what devices show" (now "Follow Wearable Devices") as on, and zoneOS defaults it off. Your own value is kept.</p>
-    </div>
-  </div>
-</section>
-
-<section>
-  <h2>Reference: known issues</h2>
-  <div class="cols">
-    <ul>
-      <li><b>Settings after an update</b>. A modpack update reset one player's zoneOS settings to their defaults; the cause is not found. After updating G.A.M.M.A. or your list, check Settings.</li>
-      <li><b>Weapon details</b>. Item details for a weapon lists fewer attachments than its hover card, shows a stray row under the picture, and its description's last line can overlap the properties.</li>
-      <li><b>First open after a load</b>. In one play test the first PDA open after loading a save showed the game's own PDA. Our runs have not seen it again; tell us if you do.</li>
-      <li><b>Performance</b> (budget 0.2 ms): the HUD costs 0.3 to 0.7 ms a frame while it is on; the inventory and the map up to 2.3 ms a frame at 1080p while open. Fixes are in progress.</li>
-      <li><b>Gen 4 name tag</b>. At Gen 4 the name tag of the person under the crosshair draws fainter than at Gen 2 and Gen 3 and is easy to miss on a dark scene.</li>
-      <li><b>Notifications</b> switch on the next load; the other elements switch live.</li>
-    </ul>
-    <ul>
-      <li><b>Map icons</b>: on wide screens the PDA map hides the game's own icons and draws the same icons at their true place. A mark just past the edge of the map may not show.</li>
-      <li><b>Inventory drag and drop</b>: a drop on one of an equipment box's small chips is refused unless the item goes in that chip; drop it on the box away from the chip.</li>
-      <li><b>Inventory notices</b>: the game's own short notices can draw over the inventory's condition rows while it is open.</li>
-      <li><b>Resolutions</b>: in-game checks ran at 4K and at 1920x1080. 1440p, 4:3, 16:10 and Russian have not been checked in game on this build.</li>
-      <li><b>Russian</b>: machine-written, unreviewed.</li>
-      <li><b>Mouse</b>: dragging in the HUD editor and wheel and drag on the Map in the 3D PDA have not been confirmed with a real mouse.</li>
-      <li><b>Saves and uninstall</b>: Prepare for uninstall first; see the README.</li>
-      <li><b>Report</b> what you find: <code>github.com/estebanaraya/zoneos/issues</code>. Releases: <code>github.com/estebanaraya/zoneos/releases</code></li>
-    </ul>
-  </div>
-</section>
-
-<section>
-  <h2>Credits</h2>
-  <p class="lead"><b>Work in progress.</b> This is an initial alpha build, and these credits are still being completed. If your work is missing or credited wrongly, tell us in the issues at <code>github.com/estebanaraya/zoneos/issues</code>.</p>
-  <div class="cols">
-    <div>
-      <ul>
-        <li><b>Wearable Devices</b>: Sulik, Jeremussy, Wiarubane. With their permission (2026-10-16): the CRT pattern, the stat rule <code>get_state</code>, the BIO body silhouette. Everything else of WD is read at run time, not copied.</li>
-        <li><b>S.T.A.L.K.E.R. Anomaly</b>: the Anomaly team, on GSC Game World's engine and assets.</li>
-        <li><b>G.A.M.M.A.</b>: Grokitach and the G.A.M.M.A. team. MCM, SortingPlus and Encyclopedia Messages Restored: RavenAscendant.</li>
-        <li><b>Modded Exes</b>: demonized and contributors (shader scaffold, map widget, DLTX, DXML).</li>
-        <li><b>Shader bus v8</b>: TheLostInPlace, xray-monolith PR 805.</li>
-        <li><b>Fonts</b>: JetBrains Mono, IBM Plex Sans (SIL OFL 1.1).</li>
-        <li><b>Line icons</b>: picked one by one from four open icon packs: Lucide 0.400.0 (ISC), Tabler Icons 3.19.0 (MIT), Phosphor Icons 2.1.1 (MIT) and Iconoir 7.9.0 (MIT). The other line icons are drawn for this project.</li>
-        <li><b>Pixel icons</b>: some picked one by one from the HackerNoon Pixel Icon Library 1.1.0 (CC BY 4.0), Pixelarticons 2.4.2 (MIT) and Pixicons 1.0.39 (MIT), redrawn on our 13 px grid. The other pixel icons are drawn for this project.</li>
-        <li><b>Clean item icons</b>: from GFY for Anomaly by Nestandart_5443 and from G.A.M.M.A. Icons.</li>
-      </ul>
-    </div>
-    <div>
-      <p class="lead">Works with (read or called at run time, no code included):</p>
-      <p>iTheon (PDA Taskboard), lizzardman (Custom Taskboard, FDDA Redone), Serious (Tasks QoL Pack), Catspaw (Personal Adjustable Waypoint, New Extensible RF Sources), Utjan (Item UI Improvements, QoL Bundle), HarukaSai (Dynamic Icons Indicators), Redotix99, Andtheherois, party50 (3DSS), Priler (Toxic Air Redux, Ammo Check, Mags Reloaded Forked), Erandis (FART), INC, strangerism (Enhanced GUI talk window), CrookR (Identification UI), Ascii1457 (Screen Space Shaders), Meowie (Reworked Devices), Mich (Boomsticks and Sharpsticks), IndieSunpraiser and theRealBeef (Better Beef's NVGs), Tweaki_Breeki, G_FLAT, Godemis and Bling (AMP Armor Mag Pouches, Minimal SOTA+ Complete).</p>
-      <p class="lead">Full list, licences and provenance: <code>CREDITS.md</code> and <code>licenses/</code> in the zip.</p>
-    </div>
-  </div>
-</section>
-
+ </nav>
+ <div class="col c2" role="region" aria-label="Tags">
+  <ul class="list cmds" role="list" data-for="about"><li><button class="it cmd st" type="button" data-cmd="about" aria-current="true" tabindex="0"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>about</span><span class="cmd-d">HUD, UI and PDA overhaul</span></button></li><li><button class="it cmd st" type="button" data-cmd="what-changes" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>what-changes</span><span class="cmd-d">What it touches, and what it leaves alone</span></button></li><li><button class="it cmd st" type="button" data-cmd="ai" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>ai</span><span class="cmd-d">How AI was used</span></button></li><li><button class="it cmd st" type="button" data-cmd="help" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>help</span><span class="cmd-d">Every section and what it holds</span></button></li></ul><ul class="list cmds" role="list" data-for="screens" hidden><li><button class="it cmd st" type="button" data-cmd="phosphor" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>phosphor</span><span class="cmd-d">PDA 1 · Phosphor</span></button></li><li><button class="it cmd st" type="button" data-cmd="e-paper" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>e-paper</span><span class="cmd-d">PDA 2 · E-paper</span></button></li><li><button class="it cmd st" type="button" data-cmd="colour-e-paper" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>colour-e-paper</span><span class="cmd-d">PDA 3 · Colour e-paper</span></button></li><li><button class="it cmd st" type="button" data-cmd="oled" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>oled</span><span class="cmd-d">PDA 4 · OLED</span></button></li><li><button class="it cmd st" type="button" data-cmd="nvis" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>nvis</span><span class="cmd-d">PDA 4 · NVIS</span></button></li></ul><ul class="list cmds" role="list" data-for="hud" hidden><li><button class="it cmd st" type="button" data-cmd="glass-gen1" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>glass-gen1</span><span class="cmd-d">Phosphor glass</span></button></li><li><button class="it cmd st" type="button" data-cmd="glass-gen2" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>glass-gen2</span><span class="cmd-d">Smoked glass</span></button></li><li><button class="it cmd st" type="button" data-cmd="glass-gen3" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>glass-gen3</span><span class="cmd-d">Dark glass with white text</span></button></li><li><button class="it cmd st" type="button" data-cmd="glass-gen4" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>glass-gen4</span><span class="cmd-d">Clear glass</span></button></li><li><button class="it cmd st" type="button" data-cmd="hud-settings" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>hud-settings</span><span class="cmd-d">Pick a glass, and glass blur</span></button></li></ul><ul class="list cmds" role="list" data-for="inventory" hidden><li><button class="it cmd st" type="button" data-cmd="inventory-gen4" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>inventory-gen4</span><span class="cmd-d">Gen 4 glass · looting a container</span></button></li><li><button class="it cmd st" type="button" data-cmd="inventory-gen1" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>inventory-gen1</span><span class="cmd-d">Gen 1 glass · looting a container</span></button></li><li><button class="it cmd st" type="button" data-cmd="inventory-flat" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>inventory-flat</span><span class="cmd-d">Flat · the same layout with no glass</span></button></li><li><button class="it cmd st" type="button" data-cmd="trade" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>trade</span><span class="cmd-d">Trading · gen 4 glass at a trader</span></button></li><li><button class="it cmd st" type="button" data-cmd="inventory-new" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>inventory-new</span><span class="cmd-d">What changed in 0.5.1</span></button></li></ul><ul class="list cmds" role="list" data-for="themes" hidden><li><button class="it cmd st" type="button" data-cmd="theme-picking" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>theme-picking</span><span class="cmd-d">How a theme gets picked</span></button></li><li><button class="it cmd st" type="button" data-cmd="promin" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>promin<span class="sw" style="--sw:#d7f3ae" aria-hidden="true"></span></span><span class="cmd-d">Amber phosphor on PDA 1</span></button></li><li><button class="it cmd st" type="button" data-cmd="loners" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>loners<span class="sw" style="--sw:#ffff65" aria-hidden="true"></span></span><span class="cmd-d">Free Stalkers faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="bandits" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>bandits<span class="sw" style="--sw:#ffd4ac" aria-hidden="true"></span></span><span class="cmd-d">Bandit faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="clear-sky" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>clear-sky<span class="sw" style="--sw:#a6eff3" aria-hidden="true"></span></span><span class="cmd-d">Clear Sky faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="duty" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>duty<span class="sw" style="--sw:#d0506e" aria-hidden="true"></span></span><span class="cmd-d">Duty faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="freedom" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>freedom<span class="sw" style="--sw:#d7f2a4" aria-hidden="true"></span></span><span class="cmd-d">Freedom faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="mercenaries" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>mercenaries<span class="sw" style="--sw:#afeaee" aria-hidden="true"></span></span><span class="cmd-d">Mercenary faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="military" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>military<span class="sw" style="--sw:#fbff49" aria-hidden="true"></span></span><span class="cmd-d">Military faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="ecologists" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>ecologists<span class="sw" style="--sw:#b7fff6" aria-hidden="true"></span></span><span class="cmd-d">Ecologist faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="monolith" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>monolith<span class="sw" style="--sw:#fffd95" aria-hidden="true"></span></span><span class="cmd-d">Monolith faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="sin" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>sin<span class="sw" style="--sw:#f8cda3" aria-hidden="true"></span></span><span class="cmd-d">Sin faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="renegades" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>renegades<span class="sw" style="--sw:#fdff47" aria-hidden="true"></span></span><span class="cmd-d">Renegade faction</span></button></li><li><button class="it cmd st" type="button" data-cmd="unisig" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>unisig<span class="sw" style="--sw:#e0505c" aria-hidden="true"></span></span><span class="cmd-d">Red lightened in 0.5.1</span></button></li><li><button class="it cmd st" type="button" data-cmd="romeo" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>romeo<span class="sw" style="--sw:#dc6c7f" aria-hidden="true"></span></span><span class="cmd-d">Cut startup that takes over the screen</span></button></li></ul><ul class="list cmds" role="list" data-for="maps" hidden><li><button class="it cmd st" type="button" data-cmd="maps-today" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>maps-today</span><span class="cmd-d">What ships in 0.5.2</span></button></li><li><button class="it cmd st" type="button" data-cmd="digital" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>digital</span><span class="cmd-d">A clean drawn map<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="hybrid" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>hybrid</span><span class="cmd-d">Drawing over terrain<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="satellite" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>satellite</span><span class="cmd-d">The terrain itself<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="interiors" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>interiors</span><span class="cmd-d">Inside buildings and labs<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="floors" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>floors</span><span class="cmd-d">Floor plans inside a building<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="map-controls" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>map-controls</span><span class="cmd-d">Phone-style controls<span class="tag wip">not final</span></span></button></li></ul><ul class="list cmds" role="list" data-for="install" hidden><li><button class="it cmd st" type="button" data-cmd="requirements" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>requirements</span><span class="cmd-d">What you need first</span></button></li><li><button class="it cmd st" type="button" data-cmd="install-steps" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>install-steps</span><span class="cmd-d">Five steps in Mod Organizer 2</span></button></li><li><button class="it cmd st" type="button" data-cmd="update" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>update</span><span class="cmd-d">Update or remove</span></button></li><li><button class="it cmd st" type="button" data-cmd="download" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>download</span><span class="cmd-d">Download 0.5.2-alpha</span></button></li></ul><ul class="list cmds" role="list" data-for="changelog" hidden><li><button class="it cmd st" type="button" data-cmd="next" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>next</span><span class="cmd-d">Coming, not final<span class="tag wip">not final</span></span></button></li><li><button class="it cmd st" type="button" data-cmd="v0.5.2" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>v0.5.2</span><span class="cmd-d">2026-12-17 · current</span></button></li><li><button class="it cmd st" type="button" data-cmd="v0.5.1" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>v0.5.1</span><span class="cmd-d">Previous release</span></button></li></ul><ul class="list cmds" role="list" data-for="docs" hidden><li><button class="it cmd st" type="button" data-cmd="user-guide" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>user-guide</span><span class="cmd-d">Install, every screen, themes, maps, settings</span></button></li><li><button class="it cmd st" type="button" data-cmd="reference" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>reference</span><span class="cmd-d">Compatibility, settings, controls, history</span></button></li><li><button class="it cmd st" type="button" data-cmd="source" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>source</span><span class="cmd-d">Code, issues and releases on GitHub</span></button></li><li><button class="it cmd st" type="button" data-cmd="credits" aria-current="false" tabindex="-1"><span class="cmd-l"><span class="hs" aria-hidden="true">#</span>credits</span><span class="cmd-d">Who zoneOS thanks</span></button></li></ul>
+ </div>
+ <main class="col c3" aria-label="Output">
+  <div class="out-w" id="out" tabindex="-1"><article class="out media" data-out="about"><header class="trail"><b><span aria-hidden="true">#</span>about</b></header><div class="plate"><svg class="plate-l" width="570" height="140" viewBox="0 0 891 219" role="img" aria-label="zoneOS"><path fill="#45161A" d="M104 8h11v11h-11zM232 8h11v11h-11zM296 8h11v11h-11zM328 8h11v11h-11zM392 8h11v11h-11zM520 8h11v11h-11zM744 8h11v11h-11zM8 40h11v11h-11zM40 40h11v11h-11zM104 40h11v11h-11zM168 40h11v11h-11zM232 40h11v11h-11zM328 40h11v11h-11zM392 40h11v11h-11zM456 40h11v11h-11zM488 40h11v11h-11zM520 40h11v11h-11zM584 40h11v11h-11zM616 40h11v11h-11zM648 40h11v11h-11zM680 40h11v11h-11zM744 40h11v11h-11zM808 40h11v11h-11zM840 40h11v11h-11zM8 72h11v11h-11zM72 72h11v11h-11zM104 72h11v11h-11zM168 72h11v11h-11zM232 72h11v11h-11zM296 72h11v11h-11zM392 72h11v11h-11zM488 72h11v11h-11zM520 72h11v11h-11zM584 72h11v11h-11zM616 72h11v11h-11zM648 72h11v11h-11zM680 72h11v11h-11zM744 72h11v11h-11zM840 72h11v11h-11zM40 104h11v11h-11zM72 104h11v11h-11zM104 104h11v11h-11zM168 104h11v11h-11zM232 104h11v11h-11zM296 104h11v11h-11zM328 104h11v11h-11zM392 104h11v11h-11zM456 104h11v11h-11zM488 104h11v11h-11zM520 104h11v11h-11zM584 104h11v11h-11zM616 104h11v11h-11zM648 104h11v11h-11zM680 104h11v11h-11zM744 104h11v11h-11zM776 104h11v11h-11zM808 104h11v11h-11zM104 136h11v11h-11zM232 136h11v11h-11zM296 136h11v11h-11zM328 136h11v11h-11zM392 136h11v11h-11zM520 136h11v11h-11zM584 136h11v11h-11zM616 136h11v11h-11zM648 136h11v11h-11zM680 136h11v11h-11zM744 136h11v11h-11zM8 168h11v11h-11zM40 168h11v11h-11zM72 168h11v11h-11zM104 168h11v11h-11zM136 168h11v11h-11zM168 168h11v11h-11zM200 168h11v11h-11zM232 168h11v11h-11zM264 168h11v11h-11zM296 168h11v11h-11zM328 168h11v11h-11zM360 168h11v11h-11zM392 168h11v11h-11zM424 168h11v11h-11zM456 168h11v11h-11zM488 168h11v11h-11zM520 168h11v11h-11zM584 168h11v11h-11zM616 168h11v11h-11zM648 168h11v11h-11zM680 168h11v11h-11zM744 168h11v11h-11zM8 200h11v11h-11zM40 200h11v11h-11zM72 200h11v11h-11zM104 200h11v11h-11zM136 200h11v11h-11zM168 200h11v11h-11zM200 200h11v11h-11zM232 200h11v11h-11zM264 200h11v11h-11zM296 200h11v11h-11zM328 200h11v11h-11zM360 200h11v11h-11zM392 200h11v11h-11zM424 200h11v11h-11zM456 200h11v11h-11zM488 200h11v11h-11zM520 200h11v11h-11zM744 200h11v11h-11z"/><path fill="#A38E8A" d="M0 0h27v27h-27zM32 0h27v27h-27zM64 0h27v27h-27zM128 0h27v27h-27zM160 0h27v27h-27zM192 0h27v27h-27zM256 0h27v27h-27zM352 0h27v27h-27zM416 0h27v27h-27zM448 0h27v27h-27zM480 0h27v27h-27zM768 0h27v27h-27zM800 0h27v27h-27zM832 0h27v27h-27zM64 32h27v27h-27zM128 32h27v27h-27zM192 32h27v27h-27zM256 32h27v27h-27zM288 32h27v27h-27zM352 32h27v27h-27zM416 32h27v27h-27zM768 32h27v27h-27zM32 64h27v27h-27zM128 64h27v27h-27zM192 64h27v27h-27zM256 64h27v27h-27zM320 64h27v27h-27zM352 64h27v27h-27zM416 64h27v27h-27zM448 64h27v27h-27zM768 64h27v27h-27zM800 64h27v27h-27zM0 96h27v27h-27zM128 96h27v27h-27zM192 96h27v27h-27zM256 96h27v27h-27zM352 96h27v27h-27zM416 96h27v27h-27zM832 96h27v27h-27zM0 128h27v27h-27zM32 128h27v27h-27zM64 128h27v27h-27zM128 128h27v27h-27zM160 128h27v27h-27zM192 128h27v27h-27zM256 128h27v27h-27zM352 128h27v27h-27zM416 128h27v27h-27zM448 128h27v27h-27zM480 128h27v27h-27zM768 128h27v27h-27zM800 128h27v27h-27zM832 128h27v27h-27z"/><path class="lg-o" fill="currentColor" d="M544 0h27v27h-27zM576 0h27v27h-27zM608 0h27v27h-27zM640 0h27v27h-27zM672 0h27v27h-27zM704 0h27v27h-27zM544 32h27v27h-27zM704 32h27v27h-27zM544 64h27v27h-27zM704 64h27v27h-27zM544 96h27v27h-27zM704 96h27v27h-27zM544 128h27v27h-27zM704 128h27v27h-27zM544 160h27v27h-27zM704 160h27v27h-27zM544 192h27v27h-27zM576 192h27v27h-27zM608 192h27v27h-27zM640 192h27v27h-27zM672 192h27v27h-27zM704 192h27v27h-27z"/></svg></div><h3 class="out-t">HUD, UI and PDA overhaul</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/169_tt_oled_stalker_home.jpg" alt="The zoneOS home screen on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Version</dt><dd>0.5.2-alpha <span class="tag">alpha</span></dd></div><div><dt>Released</dt><dd><time datetime="2026-12-17">2026-12-17</time></dd></div><div><dt>Download</dt><dd><a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">GitHub releases<span aria-hidden="true"> ↗</span></a> or <a class="tg" href="#download" data-tag="download"><span aria-hidden="true">#</span>download</a></dd></div></dl><div class="det-n"><p class="prose">zoneOS replaces the PDA, HUD and inventory in S.T.A.L.K.E.R. Anomaly on G.A.M.M.A. with one designed system. The PDA you carry decides the display, from <a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a> to <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a>, and 14 <a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a> recolour all of it.</p><p class="prose">zoneOS is a framework that replaces as much of the game's UI and UX as it can.</p><p class="prose">S.T.A.L.K.E.R. Anomaly has been modded for many, many years. I wanted zoneOS to fit the look the game and its modding community have been moving toward. I also wanted it to give people <a class="lnk" href="build-on/">tools to build on</a>, and to bring the basic quality-of-life improvements the game may need.</p><p class="prose">So much of the G.A.M.M.A. experience depends on what information you have access to. That's why I built a lot of progression into zoneOS.</p><p class="prose">Customization is at the center of everything. I've tried to make every part customizable to exactly the experience you need. If what you get out of the box isn't quite what you want, you can tweak it until it is.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#what-changes" data-tag="what-changes"><span aria-hidden="true">#</span>what-changes</a> <a class="tg" href="#ai" data-tag="ai"><span aria-hidden="true">#</span>ai</a> <a class="tg" href="#requirements" data-tag="requirements"><span aria-hidden="true">#</span>requirements</a> <a class="tg" href="#download" data-tag="download"><span aria-hidden="true">#</span>download</a></p></div></div></article><article class="out media" data-out="what-changes" hidden><header class="trail"><a class="tg" href="#about" data-tag="about"><span aria-hidden="true">#</span>about</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>what-changes</b></header><h3 class="out-t">What it touches, and what it leaves alone</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">inventory · gen 4 glass</span><span class="shot-m">in-game capture</span></figcaption><img src="img/inv/21_tti_stalker_t4_loot.jpg" alt="The zoneOS inventory on Gen 4 glass" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Changes</dt><dd>How the PDA, HUD and inventory look</dd></div><div><dt>Keeps</dt><dd>Every gameplay value, exactly as it was</dd></div><div><dt>Leaves alone</dt><dd>Other mods' files and your game executable</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#maps-today" data-tag="maps-today"><span aria-hidden="true">#</span>maps-today</a> <a class="tg" href="#inventory-new" data-tag="inventory-new"><span aria-hidden="true">#</span>inventory-new</a></p></div></div></article><article class="out text" data-out="ai" hidden><header class="trail"><a class="tg" href="#about" data-tag="about"><span aria-hidden="true">#</span>about</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>ai</b></header><h3 class="out-t">How AI was used</h3><div class="out-b"><p class="prose">Yes, zoneOS was built largely with the help of AI. All the design decisions, ideas and feature improvements came from me. I've been a product manager and designer for more than 10 years and have shipped many large projects. I'd like to think I know what it takes to make a good product.</p><p class="prose">This is also the first mod I've ever made. I gave individual care to each detail, each screen and each interaction. Still, I'm sure you'll find things that don't feel right. I want constant improvement of zoneOS to be a goal.</p><p class="prose">Whether this is slop is up to you. I like to think months and months of work say otherwise. If you have feedback, the most useful way to give it is constructively, on the <a class="lnk" href="https://github.com/estebanaraya/zoneos/issues" target="_blank" rel="noopener">GitHub issues page<span aria-hidden="true"> ↗</span></a>.</p><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#about" data-tag="about"><span aria-hidden="true">#</span>about</a> <a class="tg" href="#source" data-tag="source"><span aria-hidden="true">#</span>source</a></p></div></article><article class="out text" data-out="help" hidden><header class="trail"><a class="tg" href="#about" data-tag="about"><span aria-hidden="true">#</span>about</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>help</b></header><h3 class="out-t">Every section and what it holds</h3><div class="out-b"><p class="prose">Pick a section on the left, then a tag in the middle. Every #tag in the text is a link too, so you can follow one thing to the next. Or type a tag in the bar at the bottom.</p><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Section</th><th scope="col">Holds</th><th scope="col">Tags</th></tr></thead><tbody><tr><td><a class="tg" href="#about" data-tag="about"><span aria-hidden="true">#</span>about</a></td><td>What zoneOS is</td><td>4</td></tr><tr><td><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a></td><td>Five PDA displays</td><td>5</td></tr><tr><td><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a></td><td>Glass that follows your PDA</td><td>5</td></tr><tr><td><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a></td><td>Loot, trade and your kit</td><td>5</td></tr><tr><td><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a></td><td>14 themes</td><td>15</td></tr><tr><td><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a></td><td>Today, and the new map</td><td>7</td></tr><tr><td><a class="tg" href="#install" data-tag="install"><span aria-hidden="true">#</span>install</a></td><td>Requirements and steps</td><td>4</td></tr><tr><td><a class="tg" href="#changelog" data-tag="changelog"><span aria-hidden="true">#</span>changelog</a></td><td>Releases, newest first</td><td>2</td></tr><tr><td><a class="tg" href="#docs" data-tag="docs"><span aria-hidden="true">#</span>docs</a></td><td>Guide, reference, source</td><td>4</td></tr></tbody></table></div><section class="grp"><h3 class="grp-h">Keys</h3><dl class="kv"><div><dt>↑ ↓</dt><dd>Move in a column</dd></div><div><dt>→ or Enter</dt><dd>Next column</dd></div><div><dt>← or Esc</dt><dd>Back a column</dd></div><div><dt>Tab</dt><dd>Reach the tags in the text</dd></div><div><dt>Any letter</dt><dd>Start typing a tag</dd></div></dl></section></div></article><article class="out media" data-out="phosphor" hidden><header class="trail"><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>phosphor</b></header><h3 class="out-t">PDA 1 · Phosphor</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">PDA 1 · Phosphor · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/08_tt_green_stalker_home.jpg" alt="The zoneOS home screen on PDA 1, Phosphor" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>PDA</dt><dd>PDA 1</dd></div><div><dt>Device</dt><dd>PDA</dd></div><div><dt>Screen</dt><dd>Phosphor in your theme's colour. Green or amber with Promin</dd></div><div><dt>Modes</dt><dd>One look</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a></p></div><section class="grp"><h3 class="grp-h">All screens</h3><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Tag</th><th scope="col">PDA</th><th scope="col">Device</th><th scope="col">Modes</th></tr></thead><tbody><tr class=on><td><a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></td><td>PDA 1</td><td>PDA</td><td>One look</td></tr><tr><td><a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></td><td>PDA 2</td><td>v2.0 KilTrak</td><td>White or black</td></tr><tr><td><a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></td><td>PDA 3</td><td>v3.1</td><td>White or black</td></tr><tr><td><a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></td><td>PDA 4</td><td>Milspec</td><td>Dark or light, NVIS at night</td></tr><tr><td><a class="tg" href="#nvis" data-tag="nvis"><span aria-hidden="true">#</span>nvis</a></td><td>PDA 4</td><td>Milspec</td><td>The OLED night mode</td></tr></tbody></table></div></section></div></article><article class="out media" data-out="e-paper" hidden><header class="trail"><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>e-paper</b></header><h3 class="out-t">PDA 2 · E-paper</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">PDA 2 · E-paper · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/45_tt_pwhite_stalker_home.jpg" alt="The zoneOS home screen on PDA 2, E-paper" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>PDA</dt><dd>PDA 2</dd></div><div><dt>Device</dt><dd>v2.0 KilTrak</dd></div><div><dt>Screen</dt><dd>E-paper in 16 greys</dd></div><div><dt>Modes</dt><dd>White or black</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a></p></div><section class="grp"><h3 class="grp-h">All screens</h3><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Tag</th><th scope="col">PDA</th><th scope="col">Device</th><th scope="col">Modes</th></tr></thead><tbody><tr><td><a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></td><td>PDA 1</td><td>PDA</td><td>One look</td></tr><tr class=on><td><a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></td><td>PDA 2</td><td>v2.0 KilTrak</td><td>White or black</td></tr><tr><td><a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></td><td>PDA 3</td><td>v3.1</td><td>White or black</td></tr><tr><td><a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></td><td>PDA 4</td><td>Milspec</td><td>Dark or light, NVIS at night</td></tr><tr><td><a class="tg" href="#nvis" data-tag="nvis"><span aria-hidden="true">#</span>nvis</a></td><td>PDA 4</td><td>Milspec</td><td>The OLED night mode</td></tr></tbody></table></div></section></div></article><article class="out media" data-out="colour-e-paper" hidden><header class="trail"><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>colour-e-paper</b></header><h3 class="out-t">PDA 3 · Colour e-paper</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">PDA 3 · Colour e-paper · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/107_tt_cpwhite_stalker_home.jpg" alt="The zoneOS home screen on PDA 3, Colour e-paper" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>PDA</dt><dd>PDA 3</dd></div><div><dt>Device</dt><dd>v3.1</dd></div><div><dt>Screen</dt><dd>Muted colour, like a printed map</dd></div><div><dt>Modes</dt><dd>White or black</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a></p></div><section class="grp"><h3 class="grp-h">All screens</h3><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Tag</th><th scope="col">PDA</th><th scope="col">Device</th><th scope="col">Modes</th></tr></thead><tbody><tr><td><a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></td><td>PDA 1</td><td>PDA</td><td>One look</td></tr><tr><td><a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></td><td>PDA 2</td><td>v2.0 KilTrak</td><td>White or black</td></tr><tr class=on><td><a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></td><td>PDA 3</td><td>v3.1</td><td>White or black</td></tr><tr><td><a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></td><td>PDA 4</td><td>Milspec</td><td>Dark or light, NVIS at night</td></tr><tr><td><a class="tg" href="#nvis" data-tag="nvis"><span aria-hidden="true">#</span>nvis</a></td><td>PDA 4</td><td>Milspec</td><td>The OLED night mode</td></tr></tbody></table></div></section></div></article><article class="out media" data-out="oled" hidden><header class="trail"><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>oled</b></header><h3 class="out-t">PDA 4 · OLED</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">PDA 4 · OLED · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/169_tt_oled_stalker_home.jpg" alt="The zoneOS home screen on PDA 4, OLED" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>PDA</dt><dd>PDA 4</dd></div><div><dt>Device</dt><dd>Milspec</dd></div><div><dt>Screen</dt><dd>Full colour on true black</dd></div><div><dt>Modes</dt><dd>Dark or light, NVIS at night</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a></p></div><section class="grp"><h3 class="grp-h">All screens</h3><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Tag</th><th scope="col">PDA</th><th scope="col">Device</th><th scope="col">Modes</th></tr></thead><tbody><tr><td><a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></td><td>PDA 1</td><td>PDA</td><td>One look</td></tr><tr><td><a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></td><td>PDA 2</td><td>v2.0 KilTrak</td><td>White or black</td></tr><tr><td><a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></td><td>PDA 3</td><td>v3.1</td><td>White or black</td></tr><tr class=on><td><a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></td><td>PDA 4</td><td>Milspec</td><td>Dark or light, NVIS at night</td></tr><tr><td><a class="tg" href="#nvis" data-tag="nvis"><span aria-hidden="true">#</span>nvis</a></td><td>PDA 4</td><td>Milspec</td><td>The OLED night mode</td></tr></tbody></table></div></section></div></article><article class="out media" data-out="nvis" hidden><header class="trail"><a class="tg" href="#screens" data-tag="screens"><span aria-hidden="true">#</span>screens</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>nvis</b></header><h3 class="out-t">PDA 4 · NVIS</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">PDA 4 · NVIS · home</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/231_tt_nvis_stalker_home.jpg" alt="The zoneOS home screen on PDA 4, NVIS" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>PDA</dt><dd>PDA 4</dd></div><div><dt>Device</dt><dd>Milspec</dd></div><div><dt>Screen</dt><dd>Night-vision look, dim on black</dd></div><div><dt>Modes</dt><dd>The OLED night mode</dd></div></dl></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a></p></div><section class="grp"><h3 class="grp-h">All screens</h3><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Tag</th><th scope="col">PDA</th><th scope="col">Device</th><th scope="col">Modes</th></tr></thead><tbody><tr><td><a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></td><td>PDA 1</td><td>PDA</td><td>One look</td></tr><tr><td><a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></td><td>PDA 2</td><td>v2.0 KilTrak</td><td>White or black</td></tr><tr><td><a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></td><td>PDA 3</td><td>v3.1</td><td>White or black</td></tr><tr><td><a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></td><td>PDA 4</td><td>Milspec</td><td>Dark or light, NVIS at night</td></tr><tr class=on><td><a class="tg" href="#nvis" data-tag="nvis"><span aria-hidden="true">#</span>nvis</a></td><td>PDA 4</td><td>Milspec</td><td>The OLED night mode</td></tr></tbody></table></div></section></div></article><article class="out media" data-out="glass-gen1" hidden><header class="trail"><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>glass-gen1</b></header><h3 class="out-t">Phosphor glass</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">hud · gen 1</span><span class="shot-m">in-game capture, Great Swamps</span></figcaption><img src="img/hud/17_tth_stalker_t1_rest.jpg" alt="The HUD on Gen 1 glass, in game" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Glass</dt><dd>Gen 1</dd></div><div><dt>Look</dt><dd>Phosphor glass</dd></div><div><dt>Pairs with</dt><dd>PDA 1, or no PDA</dd></div></dl><div class="det-n"><p class="prose">Health, stamina, clock, compass and minimap sit on the glass. By default the glass follows the PDA you carry. You can change that in <a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a>.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#phosphor" data-tag="phosphor"><span aria-hidden="true">#</span>phosphor</a></p></div></div></article><article class="out media" data-out="glass-gen2" hidden><header class="trail"><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>glass-gen2</b></header><h3 class="out-t">Smoked glass</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">hud · gen 2</span><span class="shot-m">in-game capture, Great Swamps</span></figcaption><img src="img/hud/20_tth_stalker_t2_rest.jpg" alt="The HUD on Gen 2 glass, in game" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Glass</dt><dd>Gen 2</dd></div><div><dt>Look</dt><dd>Smoked glass</dd></div><div><dt>Pairs with</dt><dd>PDA 2, the v2.0 KilTrak</dd></div></dl><div class="det-n"><p class="prose">Health, stamina, clock, compass and minimap sit on the glass. By default the glass follows the PDA you carry. You can change that in <a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a>.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#e-paper" data-tag="e-paper"><span aria-hidden="true">#</span>e-paper</a></p></div></div></article><article class="out media" data-out="glass-gen3" hidden><header class="trail"><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>glass-gen3</b></header><h3 class="out-t">Dark glass with white text</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">hud · gen 3</span><span class="shot-m">in-game capture, Great Swamps</span></figcaption><img src="img/hud/23_tth_stalker_t3_rest.jpg" alt="The HUD on Gen 3 glass, in game" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Glass</dt><dd>Gen 3</dd></div><div><dt>Look</dt><dd>Dark glass with white text</dd></div><div><dt>Pairs with</dt><dd>PDA 3</dd></div></dl><div class="det-n"><p class="prose">Health, stamina, clock, compass and minimap sit on the glass. By default the glass follows the PDA you carry. You can change that in <a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a>.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#colour-e-paper" data-tag="colour-e-paper"><span aria-hidden="true">#</span>colour-e-paper</a></p></div></div></article><article class="out media" data-out="glass-gen4" hidden><header class="trail"><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>glass-gen4</b></header><h3 class="out-t">Clear glass</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">hud · gen 4</span><span class="shot-m">in-game capture, Great Swamps</span></figcaption><img src="img/hud/26_tth_stalker_t4_rest.jpg" alt="The HUD on Gen 4 glass, in game" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Glass</dt><dd>Gen 4</dd></div><div><dt>Look</dt><dd>Clear glass</dd></div><div><dt>Pairs with</dt><dd>PDA 4</dd></div></dl><div class="det-n"><p class="prose">Health, stamina, clock, compass and minimap sit on the glass. By default the glass follows the PDA you carry. You can change that in <a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a>.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out text" data-out="hud-settings" hidden><header class="trail"><a class="tg" href="#hud" data-tag="hud"><span aria-hidden="true">#</span>hud</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>hud-settings</b></header><h3 class="out-t">Pick a glass, and glass blur</h3><div class="out-b"><dl class="kv"><div><dt>HUD look</dt><dd>Follow the PDA (default), or Pick one look for Gen 1 to Gen 4</dd></div><div><dt>Where</dt><dd>Settings › HUD › Look</dd></div></dl><section class="grp"><h3 class="grp-h">Glass blur</h3><p class="prose">On a Modded Exes build with shader bus 8 (PR 805), the inventory glass blurs what's behind it at Gen 2 to Gen 4. Gen 4 glass also bends it. The HUD keeps one brightness against a bright sky, and the held PDA shows sun glare. PR 805 is in the Modded Exes development branch. Releases may not include it yet. Without it, everything else works.</p></section><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#glass-gen4" data-tag="glass-gen4"><span aria-hidden="true">#</span>glass-gen4</a> <a class="tg" href="#requirements" data-tag="requirements"><span aria-hidden="true">#</span>requirements</a></p></div></article><article class="out media" data-out="inventory-gen4" hidden><header class="trail"><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>inventory-gen4</b></header><h3 class="out-t">Gen 4 glass · looting a container</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">inventory · gen 4 glass</span><span class="shot-m">looting a container</span></figcaption><img src="img/inv/21_tti_stalker_t4_loot.jpg" alt="The inventory, Gen 4 glass" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><div class="det-n"><p class="prose">Your equipment sits in the middle, the container or trader on the left and your bag on the right. Belt, F1 to F4 quick slots, rig and magazine counts stay in view.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#inventory-new" data-tag="inventory-new"><span aria-hidden="true">#</span>inventory-new</a> <a class="tg" href="#trade" data-tag="trade"><span aria-hidden="true">#</span>trade</a></p></div></div></article><article class="out media" data-out="inventory-gen1" hidden><header class="trail"><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>inventory-gen1</b></header><h3 class="out-t">Gen 1 glass · looting a container</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">inventory · gen 1 glass</span><span class="shot-m">looting a container</span></figcaption><img src="img/inv/15_tti_stalker_t1_loot.jpg" alt="The inventory, Gen 1 glass" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><div class="det-n"><p class="prose">Your equipment sits in the middle, the container or trader on the left and your bag on the right. Belt, F1 to F4 quick slots, rig and magazine counts stay in view.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#inventory-new" data-tag="inventory-new"><span aria-hidden="true">#</span>inventory-new</a> <a class="tg" href="#trade" data-tag="trade"><span aria-hidden="true">#</span>trade</a></p></div></div></article><article class="out media" data-out="inventory-flat" hidden><header class="trail"><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>inventory-flat</b></header><h3 class="out-t">Flat · the same layout with no glass</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">inventory · flat</span><span class="shot-m">the same layout with no glass</span></figcaption><img src="img/inv/23_tti_stalker_flat_loot.jpg" alt="The inventory, Flat" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><div class="det-n"><p class="prose">Your equipment sits in the middle, the container or trader on the left and your bag on the right. Belt, F1 to F4 quick slots, rig and magazine counts stay in view.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#inventory-new" data-tag="inventory-new"><span aria-hidden="true">#</span>inventory-new</a> <a class="tg" href="#trade" data-tag="trade"><span aria-hidden="true">#</span>trade</a></p></div></div></article><article class="out media" data-out="trade" hidden><header class="trail"><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>trade</b></header><h3 class="out-t">Trading · gen 4 glass at a trader</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">inventory · trading</span><span class="shot-m">gen 4 glass at a trader</span></figcaption><img src="img/inv/22_tti_stalker_t4_trade.jpg" alt="The inventory, Trading" width="1280" height="720" decoding="async"></figure><div class="read"><div class="det"><div class="det-n"><p class="prose">Your equipment sits in the middle, the container or trader on the left and your bag on the right. Belt, F1 to F4 quick slots, rig and magazine counts stay in view.</p></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#inventory-new" data-tag="inventory-new"><span aria-hidden="true">#</span>inventory-new</a> <a class="tg" href="#inventory-gen4" data-tag="inventory-gen4"><span aria-hidden="true">#</span>inventory-gen4</a></p></div></div></article><article class="out text" data-out="inventory-new" hidden><header class="trail"><a class="tg" href="#inventory" data-tag="inventory"><span aria-hidden="true">#</span>inventory</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>inventory-new</b></header><h3 class="out-t">What changed in 0.5.1</h3><div class="out-b"><ul class="diff"><li><span class="d-k">Value colours</span><span class="d-v">Condition, weight and load are coloured by how good or bad they are, on Gen 4 glass and OLED.</span></li><li><span class="d-k">Battle belt box</span><span class="d-v">With Minimal SOTA+ Complete, the battle belt you wear gets a box of its own.</span></li><li><span class="d-k">Patches</span><span class="d-v">Drag a faction patch onto its outfit to sew it on.</span></li><li><span class="d-k">Scroll fix</span><span class="d-v">Long inventories scroll properly again.</span></li></ul><aside class="note note"><span class="note-k">Note</span><span class="note-t">Value colours show only on <a class="tg" href="#glass-gen4" data-tag="glass-gen4"><span aria-hidden="true">#</span>glass-gen4</a> and the <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a> screen.</span></aside><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#v0.5.1" data-tag="v0.5.1"><span aria-hidden="true">#</span>v0.5.1</a></p></div></article><article class="out text" data-out="theme-picking" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>theme-picking</b></header><h3 class="out-t">How a theme gets picked</h3><div class="out-b"><dl class="kv"><div><dt>In game</dt><dd>Follows your faction automatically</dd></div><div><dt>Override</dt><dd>The theme option is in Settings › Theme and type</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div><div><dt>Startup</dt><dd>Each HUD generation has its own animation. <a class="tg" href="#romeo" data-tag="romeo"><span aria-hidden="true">#</span>romeo</a> has a Cut takeover</dd></div></dl><section class="grp"><h3 class="grp-h">All themes</h3><p class="tags"><a class="tg" href="#promin" data-tag="promin"><span aria-hidden="true">#</span>promin</a> <a class="tg" href="#loners" data-tag="loners"><span aria-hidden="true">#</span>loners</a> <a class="tg" href="#bandits" data-tag="bandits"><span aria-hidden="true">#</span>bandits</a> <a class="tg" href="#clear-sky" data-tag="clear-sky"><span aria-hidden="true">#</span>clear-sky</a> <a class="tg" href="#duty" data-tag="duty"><span aria-hidden="true">#</span>duty</a> <a class="tg" href="#freedom" data-tag="freedom"><span aria-hidden="true">#</span>freedom</a> <a class="tg" href="#mercenaries" data-tag="mercenaries"><span aria-hidden="true">#</span>mercenaries</a> <a class="tg" href="#military" data-tag="military"><span aria-hidden="true">#</span>military</a> <a class="tg" href="#ecologists" data-tag="ecologists"><span aria-hidden="true">#</span>ecologists</a> <a class="tg" href="#monolith" data-tag="monolith"><span aria-hidden="true">#</span>monolith</a> <a class="tg" href="#sin" data-tag="sin"><span aria-hidden="true">#</span>sin</a> <a class="tg" href="#renegades" data-tag="renegades"><span aria-hidden="true">#</span>renegades</a> <a class="tg" href="#unisig" data-tag="unisig"><span aria-hidden="true">#</span>unisig</a> <a class="tg" href="#romeo" data-tag="romeo"><span aria-hidden="true">#</span>romeo</a></p></section><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#loners" data-tag="loners"><span aria-hidden="true">#</span>loners</a> <a class="tg" href="#duty" data-tag="duty"><span aria-hidden="true">#</span>duty</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></article><article class="out media" data-out="promin" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>promin</b></header><h3 class="out-t">Promin theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · promin</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/167_tt_oled_promin_home.jpg" alt="The Promin theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Theme</dt><dd>Promin</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><p class="prose">Green or amber phosphor on PDA 1, your pick.</p><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Promin now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="loners" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>loners</b></header><h3 class="out-t">Free Stalkers theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · loners</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/169_tt_oled_stalker_home.jpg" alt="The Free Stalkers theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Free Stalkers</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Free Stalkers now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="bandits" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>bandits</b></header><h3 class="out-t">Bandit theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · bandits</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/171_tt_oled_bandit_home.jpg" alt="The Bandit theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Bandit</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Bandit now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="clear-sky" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>clear-sky</b></header><h3 class="out-t">Clear Sky theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · clear sky</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/173_tt_oled_csky_home.jpg" alt="The Clear Sky theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Clear Sky</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Clear Sky now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="duty" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>duty</b></header><h3 class="out-t">Duty theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · duty</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/175_tt_oled_dolg_home.jpg" alt="The Duty theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Duty</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Duty now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="freedom" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>freedom</b></header><h3 class="out-t">Freedom theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · freedom</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/177_tt_oled_freedom_home.jpg" alt="The Freedom theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Freedom</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Freedom now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="mercenaries" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>mercenaries</b></header><h3 class="out-t">Mercenary theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · mercenaries</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/179_tt_oled_killer_home.jpg" alt="The Mercenary theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Mercenary</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Mercenary now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="military" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>military</b></header><h3 class="out-t">Military theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · military</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/181_tt_oled_army_home.jpg" alt="The Military theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Military</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Military now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="ecologists" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>ecologists</b></header><h3 class="out-t">Ecologist theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · ecologists</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/183_tt_oled_ecolog_home.jpg" alt="The Ecologist theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Ecologist</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Ecologist now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="monolith" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>monolith</b></header><h3 class="out-t">Monolith theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · monolith</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/185_tt_oled_monolith_home.jpg" alt="The Monolith theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Monolith</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Monolith now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="sin" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>sin</b></header><h3 class="out-t">Sin theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · sin</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/187_tt_oled_greh_home.jpg" alt="The Sin theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Sin</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Sin now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="renegades" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>renegades</b></header><h3 class="out-t">Renegade theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · renegades</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/189_tt_oled_renegade_home.jpg" alt="The Renegade theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>Renegade</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing Renegade now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="unisig" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>unisig</b></header><h3 class="out-t">UNISG theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · unisig</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/191_tt_oled_isg_home.jpg" alt="The UNISG theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Faction</dt><dd>UNISG</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><p class="prose">Red lightened in 0.5.1.</p><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing UNISG now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out media" data-out="romeo" hidden><header class="trail"><a class="tg" href="#themes" data-tag="themes"><span aria-hidden="true">#</span>themes</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>romeo</b></header><h3 class="out-t">ROMEO theme</h3><div class="out-b"><figure class="shot"><figcaption class="shot-bar"><span class="shot-t">pda 4 · oled · romeo</span><span class="shot-m">in-game capture</span></figcaption><img src="img/pda/193_tt_oled_romeo_home.jpg" alt="The ROMEO theme on the OLED PDA" width="1140" height="720" decoding="async"></figure><div class="read"><div class="det"><dl class="kv"><div><dt>Theme</dt><dd>ROMEO</dd></div><div><dt>Recolours</dt><dd>PDA, HUD and inventory together</dd></div></dl><div class="det-n"><p class="prose">Cut startup that takes over the screen.</p><aside class="note try"><span class="note-k">Try it</span><span class="note-t">This page is wearing ROMEO now, so you can see it in place. Pick another theme to compare.</span></aside></div></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#theme-picking" data-tag="theme-picking"><span aria-hidden="true">#</span>theme-picking</a> <a class="tg" href="#oled" data-tag="oled"><span aria-hidden="true">#</span>oled</a></p></div></div></article><article class="out text" data-out="maps-today" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>maps-today</b></header><h3 class="out-t">What ships in 0.5.2</h3><div class="out-b"><p class="prose">The map follows your PDA screen. A 3D map with terrain and floor plans is in the works.</p><figure><img src="img/map/pripyat_digital.jpg" alt="Preview of the 3D map"><figcaption>3D Map: coming soon</figcaption></figure></div></article><article class="out media" data-out="digital" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>digital</b></header><h3 class="out-t">A clean drawn map</h3><div class="out-b"><p class="prose">3D Map: coming soon. This preview is in development.</p></div></article><article class="out media" data-out="hybrid" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>hybrid</b></header><h3 class="out-t">Drawing over terrain</h3><div class="out-b"><p class="prose">3D Map: coming soon. This preview is in development.</p></div></article><article class="out media" data-out="satellite" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>satellite</b></header><h3 class="out-t">The terrain itself</h3><div class="out-b"><p class="prose">3D Map: coming soon. This preview is in development.</p></div></article><article class="out media" data-out="interiors" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>interiors</b></header><h3 class="out-t">Inside buildings and labs</h3><div class="out-b"><p class="prose">3D Map: coming soon. This preview is in development.</p></div></article><article class="out media" data-out="floors" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>floors</b></header><h3 class="out-t">Floor plans inside a building</h3><div class="out-b"><p class="prose">3D Map: coming soon. This preview is in development.</p></div></article><article class="out text" data-out="map-controls" hidden><header class="trail"><a class="tg" href="#maps" data-tag="maps"><span aria-hidden="true">#</span>maps</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>map-controls</b></header><h3 class="out-t">Phone-style controls</h3><div class="out-b"><p class="prose">3D Map: coming soon. Controls are still in development.</p></div></article><article class="out text" data-out="requirements" hidden><header class="trail"><a class="tg" href="#install" data-tag="install"><span aria-hidden="true">#</span>install</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>requirements</b></header><h3 class="out-t">What you need first</h3><div class="out-b"><div class="tbl-w"><table class="tbl"><thead><tr><th scope="col">Needs</th><th scope="col"></th><th scope="col">Notes</th></tr></thead><tbody><tr><td>S.T.A.L.K.E.R. Anomaly + G.A.M.M.A.</td><td><span class="tag">required</span></td><td>Tested on installer 920. Other setups have not been tested</td></tr><tr><td>Mod Organizer 2</td><td><span class="tag">included</span></td><td>Comes with GAMMA</td></tr><tr><td>Modded Exes 2026.10.11+</td><td><span class="tag">required</span></td><td>GAMMA ships older exes. On them the zoneOS PDA turns itself off and the game's own PDA stays</td></tr><tr><td>Wearable Devices 0.10.3+</td><td><span class="tag">required</span></td><td>Install it yourself. With 0.10.1 or older, zoneOS asks for 0.10.3 at load</td></tr><tr><td>DX11</td><td><span class="tag">required</span></td><td>Pick DX11 in the Anomaly launcher. Other renderers are not supported</td></tr><tr><td>Modded Exes with shader bus 8</td><td><span class="tag">optional</span></td><td>Adds glass blur and light effects. In the Modded Exes development branch, see <a class="tg" href="#hud-settings" data-tag="hud-settings"><span aria-hidden="true">#</span>hud-settings</a></td></tr></tbody></table></div><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#install-steps" data-tag="install-steps"><span aria-hidden="true">#</span>install-steps</a> <a class="tg" href="#glass-gen4" data-tag="glass-gen4"><span aria-hidden="true">#</span>glass-gen4</a></p></div></article><article class="out text" data-out="install-steps" hidden><header class="trail"><a class="tg" href="#install" data-tag="install"><span aria-hidden="true">#</span>install</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>install-steps</b></header><h3 class="out-t">Five steps in Mod Organizer 2</h3><div class="out-b"><p class="prose">Download zoneOS from <a href="https://github.com/estebanaraya/zoneos/releases">GitHub releases</a>. Install it in MO2, enable it and place it at the bottom of the load order.</p></div></article><article class="out text" data-out="update" hidden><header class="trail"><a class="tg" href="#install" data-tag="install"><span aria-hidden="true">#</span>install</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>update</b></header><h3 class="out-t">Update or remove</h3><div class="out-b"><dl class="kv"><div><dt>Update</dt><dd>Install the new archive over the old one and choose Replace. Check that Wearable Devices is 0.10.3 or later. After you load, check your choices in Settings, because one modpack update reset a player's zoneOS settings</dd></div><div><dt>Remove</dt><dd>Removing zoneOS from a save in progress is not supported. Start a new game instead</dd></div></dl><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#v0.5.1" data-tag="v0.5.1"><span aria-hidden="true">#</span>v0.5.1</a> <a class="tg" href="#download" data-tag="download"><span aria-hidden="true">#</span>download</a></p></div></article><article class="out text" data-out="download" hidden><header class="trail"><a class="tg" href="#install" data-tag="install"><span aria-hidden="true">#</span>install</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>download</b></header><h3 class="out-t">Download 0.5.2-alpha</h3><div class="out-b"><dl class="kv"><div><dt>Latest</dt><dd>0.5.2-alpha, 2026-12-17</dd></div><div><dt>From</dt><dd>GitHub releases</dd></div></dl><a class="act st" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener"><span>Download 0.5.2</span><span aria-hidden="true">↗</span></a><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#requirements" data-tag="requirements"><span aria-hidden="true">#</span>requirements</a> <a class="tg" href="#install-steps" data-tag="install-steps"><span aria-hidden="true">#</span>install-steps</a></p></div></article><article class="out text" data-out="next" hidden><header class="trail"><a class="tg" href="#changelog" data-tag="changelog"><span aria-hidden="true">#</span>changelog</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>next</b></header><h3 class="out-t">Coming, not final</h3><div class="out-b"><p class="prose">A 3D map with terrain and floor plans is in the works.</p></div></article><article class="out text" data-out="v0.5.2" hidden><header class="trail"><a class="tg" href="#changelog" data-tag="changelog"><span aria-hidden="true">#</span>changelog</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>v0.5.2</b></header><h3 class="out-t">2026-12-17 · current</h3><div class="out-b"><p class="prose">Settings has a new hub on the PDA rail. Wearable Devices 0.10.3 or later and DX11 are required.</p></div></article><article class="out text" data-out="v0.5.1" hidden><header class="trail"><a class="tg" href="#changelog" data-tag="changelog"><span aria-hidden="true">#</span>changelog</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>v0.5.1</b></header><h3 class="out-t">Previous release</h3><div class="out-b"><p class="prose">Released 2026-11-19. This public alpha overhauled the PDA, HUD and inventory with faction themes, patches, rigs, battle belts and magazines.</p></div></article><article class="out text" data-out="user-guide" hidden><header class="trail"><a class="tg" href="#docs" data-tag="docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>user-guide</b></header><h3 class="out-t">Install, every screen, themes, maps, settings</h3><div class="out-b"><p class="prose">The user guide covers installing, your PDA, HUD and inventory, themes, maps, settings and known issues.</p><a class="act st" href="guide/" target="_blank" rel="noopener"><span>Open the user guide</span><span aria-hidden="true">↗</span></a><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#reference" data-tag="reference"><span aria-hidden="true">#</span>reference</a> <a class="tg" href="#install-steps" data-tag="install-steps"><span aria-hidden="true">#</span>install-steps</a></p></div></article><article class="out text" data-out="reference" hidden><header class="trail"><a class="tg" href="#docs" data-tag="docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>reference</b></header><h3 class="out-t">Compatibility, settings, controls, history</h3><div class="out-b"><p class="prose">The reference lists compatibility, every screen and glass tier, theme names, settings, map controls, release history and a glossary.</p><a class="act st" href="reference/" target="_blank" rel="noopener"><span>Open the reference</span><span aria-hidden="true">↗</span></a><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#user-guide" data-tag="user-guide"><span aria-hidden="true">#</span>user-guide</a> <a class="tg" href="#map-controls" data-tag="map-controls"><span aria-hidden="true">#</span>map-controls</a></p></div></article><article class="out text" data-out="source" hidden><header class="trail"><a class="tg" href="#docs" data-tag="docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>source</b></header><h3 class="out-t">Code, issues and releases on GitHub</h3><div class="out-b"><dl class="kv"><div><dt>Repository</dt><dd><a class="lnk" href="https://github.com/estebanaraya/zoneos" target="_blank" rel="noopener">estebanaraya/zoneos<span aria-hidden="true"> ↗</span></a></dd></div><div><dt>Releases</dt><dd><a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">GitHub releases<span aria-hidden="true"> ↗</span></a></dd></div></dl><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#download" data-tag="download"><span aria-hidden="true">#</span>download</a> <a class="tg" href="#credits" data-tag="credits"><span aria-hidden="true">#</span>credits</a></p></div></article><article class="out text" data-out="credits" hidden><header class="trail"><a class="tg" href="#docs" data-tag="docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>credits</b></header><h3 class="out-t">Who zoneOS thanks</h3><div class="out-b"><dl class="kv"><div><dt>Wearable Devices</dt><dd>Thanks to Sulik, Jeremussy and Wiarubane, the Wearable Devices team, for working closely with zoneOS and for permission to use their art.</dd></div><div><dt>Thanks</dt><dd>The Anomaly team, Grokitach and the GAMMA team, RavenAscendant, demonized</dd></div><div><dt>Full list</dt><dd><a class="lnk" href="https://github.com/estebanaraya/zoneos" target="_blank" rel="noopener">Credits on GitHub<span aria-hidden="true"> ↗</span></a></dd></div></dl><aside class="note legal"><span class="note-k">Legal</span><span class="note-t">zoneOS is a fan-made mod. S.T.A.L.K.E.R. is a trademark of GSC Game World.</span></aside><p class="rel"><span class="rel-k">See also</span><a class="tg" href="#source" data-tag="source"><span aria-hidden="true">#</span>source</a></p></div></article></div>
+ </main>
+ <footer class="cli">
+  <label class="cli-ps" for="cli">Go to <b>#</b></label>
+  <input class="cli-in" id="cli" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"
+   aria-controls="menu" aria-autocomplete="list" placeholder="type a tag, like oled, install or duty">
+  <span class="msg" id="msg" aria-live="polite"></span>
+  <span class="keys"><span><kbd>↑↓</kbd>move</span><span><kbd>←→</kbd>column</span><span><kbd>↵</kbd>run</span><span><kbd>/</kbd>find a tag</span></span>
+  <ul class="menu" id="menu" role="listbox" aria-label="Matching tags" hidden></ul>
+ </footer>
+</div>
+<script>
+(()=>{
+const D={"start":{"sec":"about","cmd":"about"},"sections":[{"id":"about","cmds":[{"id":"about","desc":"HUD, UI and PDA overhaul","theme":null},{"id":"what-changes","desc":"What it touches, and what it leaves alone","theme":null},{"id":"ai","desc":"How AI was used","theme":null},{"id":"help","desc":"Every section and what it holds","theme":null}]},{"id":"screens","cmds":[{"id":"phosphor","desc":"PDA 1 \u00b7 Phosphor","theme":null},{"id":"e-paper","desc":"PDA 2 \u00b7 E-paper","theme":null},{"id":"colour-e-paper","desc":"PDA 3 \u00b7 Colour e-paper","theme":null},{"id":"oled","desc":"PDA 4 \u00b7 OLED","theme":null},{"id":"nvis","desc":"PDA 4 \u00b7 NVIS","theme":null}]},{"id":"hud","cmds":[{"id":"glass-gen1","desc":"Phosphor glass","theme":null},{"id":"glass-gen2","desc":"Smoked glass","theme":null},{"id":"glass-gen3","desc":"Dark glass with white text","theme":null},{"id":"glass-gen4","desc":"Clear glass","theme":null},{"id":"hud-settings","desc":"Pick a glass, and glass blur","theme":null}]},{"id":"inventory","cmds":[{"id":"inventory-gen4","desc":"Gen 4 glass \u00b7 looting a container","theme":null},{"id":"inventory-gen1","desc":"Gen 1 glass \u00b7 looting a container","theme":null},{"id":"inventory-flat","desc":"Flat \u00b7 the same layout with no glass","theme":null},{"id":"trade","desc":"Trading \u00b7 gen 4 glass at a trader","theme":null},{"id":"inventory-new","desc":"What changed in 0.5.1","theme":null}]},{"id":"themes","cmds":[{"id":"theme-picking","desc":"How a theme gets picked","theme":null},{"id":"promin","desc":"Amber phosphor on PDA 1","theme":0},{"id":"loners","desc":"Free Stalkers faction","theme":1},{"id":"bandits","desc":"Bandit faction","theme":2},{"id":"clear-sky","desc":"Clear Sky faction","theme":3},{"id":"duty","desc":"Duty faction","theme":4},{"id":"freedom","desc":"Freedom faction","theme":5},{"id":"mercenaries","desc":"Mercenary faction","theme":6},{"id":"military","desc":"Military faction","theme":7},{"id":"ecologists","desc":"Ecologist faction","theme":8},{"id":"monolith","desc":"Monolith faction","theme":9},{"id":"sin","desc":"Sin faction","theme":10},{"id":"renegades","desc":"Renegade faction","theme":11},{"id":"unisig","desc":"Red lightened in 0.5.1","theme":12},{"id":"romeo","desc":"Cut startup that takes over the screen","theme":13}]},{"id":"maps","cmds":[{"id":"maps-today","desc":"What ships in 0.5.2","theme":null},{"id":"digital","desc":"A clean drawn map","theme":null},{"id":"hybrid","desc":"Drawing over terrain","theme":null},{"id":"satellite","desc":"The terrain itself","theme":null},{"id":"interiors","desc":"Inside buildings and labs","theme":null},{"id":"floors","desc":"Floor plans inside a building","theme":null},{"id":"map-controls","desc":"Phone-style controls","theme":null}]},{"id":"install","cmds":[{"id":"requirements","desc":"What you need first","theme":null},{"id":"install-steps","desc":"Five steps in Mod Organizer 2","theme":null},{"id":"update","desc":"Update or remove","theme":null},{"id":"download","desc":"Download 0.5.2-alpha","theme":null}]},{"id":"changelog","cmds":[{"id":"next","desc":"Coming, not final","theme":null},{"id":"v0.5.2","desc":"2026-12-17 \u00b7 current","theme":null},{"id":"v0.5.1","desc":"Previous release","theme":null}]},{"id":"docs","cmds":[{"id":"user-guide","desc":"Install, every screen, themes, maps, settings","theme":null},{"id":"reference","desc":"Compatibility, settings, controls, history","theme":null},{"id":"source","desc":"Code, issues and releases on GitHub","theme":null},{"id":"credits","desc":"Who zoneOS thanks","theme":null}]}],"themes":[{"id":"promin","k":"Promin","primary":"#c1dd99","on-primary":"#182401","primary-container":"#303921","on-primary-container":"#e2ecd5","secondary-container":"#292d22","on-secondary-container":"#e5eadd"},{"id":"loners","k":"Free Stalkers","primary":"#d7d86d","on-primary":"#212100","primary-container":"#383810","on-primary-container":"#eaebc8","secondary-container":"#2c2d1c","on-secondary-container":"#e9ead7"},{"id":"bandits","k":"Bandit","primary":"#f2c8a0","on-primary":"#301900","primary-container":"#413224","on-primary-container":"#f4e5d7","secondary-container":"#312a23","on-secondary-container":"#efe6de"},{"id":"clear-sky","k":"Clear Sky","primary":"#97e0e4","on-primary":"#012527","primary-container":"#203b3c","on-primary-container":"#d5edef","secondary-container":"#222e2e","on-secondary-container":"#ddebec"},{"id":"duty","k":"Duty","primary":"#febdc6","on-primary":"#361119","primary-container":"#4f282f","on-primary-container":"#fedfe3","secondary-container":"#382528","on-secondary-container":"#f8e1e4"},{"id":"freedom","k":"Freedom","primary":"#c3dd90","on-primary":"#192400","primary-container":"#303a1e","on-primary-container":"#e3ecd2","secondary-container":"#292d21","on-secondary-container":"#e5eadb"},{"id":"mercenaries","k":"Mercenary","primary":"#a3dde1","on-primary":"#012527","primary-container":"#243a3b","on-primary-container":"#d9ecee","secondary-container":"#242d2e","on-secondary-container":"#dfeaeb"},{"id":"military","k":"Military","primary":"#d5d96f","on-primary":"#212100","primary-container":"#373810","on-primary-container":"#e9ebc9","secondary-container":"#2c2d1c","on-secondary-container":"#e8ead7"},{"id":"ecologists","k":"Ecologist","primary":"#9ae1d8","on-primary":"#002622","primary-container":"#213b38","on-primary-container":"#d6eeea","secondary-container":"#232e2c","on-secondary-container":"#deebe9"},{"id":"monolith","k":"Monolith","primary":"#dad770","on-primary":"#222100","primary-container":"#383711","on-primary-container":"#eaebc9","secondary-container":"#2d2c1c","on-secondary-container":"#e9e9d7"},{"id":"sin","k":"Sin","primary":"#f3c89e","on-primary":"#301900","primary-container":"#413223","on-primary-container":"#f4e5d6","secondary-container":"#312a23","on-secondary-container":"#efe6de"},{"id":"renegades","k":"Renegade","primary":"#d6d96e","on-primary":"#212100","primary-container":"#373810","on-primary-container":"#e9ebc9","secondary-container":"#2c2d1c","on-secondary-container":"#e8ead7"},{"id":"unisig","k":"UNISG","primary":"#febebe","on-primary":"#371114","primary-container":"#4f2829","on-primary-container":"#fee0df","secondary-container":"#382626","on-secondary-container":"#f8e2e1"},{"id":"romeo","k":"ROMEO","primary":"#febdc5","on-primary":"#361118","primary-container":"#4f282e","on-primary-container":"#ffdfe2","secondary-container":"#382528","on-secondary-container":"#f8e1e4"}]};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const app=$('.app'),inp=$('#cli'),menu=$('#menu'),msg=$('#msg');
+const secOf={},cmds=[];
+D.sections.forEach(s=>s.cmds.forEach(c=>{secOf[c.id]=s.id;cmds.push({...c,sec:s.id})}));
+let sec=D.start.sec,cur=D.start.cmd,hist=[],hi=-1,sel=0,shown=[],drawnQ=null;
+const phone=()=>matchMedia('(max-width:760px)').matches;
+function level(n){app.dataset.level=n}
+function roving(list,btn){$$('.it',list).forEach(b=>b.tabIndex=b===btn?0:-1)}
+function setPath(){
+  const c=cmds.find(x=>x.id===cur);
+  $('#path').innerHTML='<b>'+sec+'</b>'+(c&&c.sec===sec?'<i>/</i>#'+c.id:'');
+  $('#title').textContent=['Sections',sec,c?'#'+c.id:''][+app.dataset.level];
+}
+function pickSec(id,focus){
+  sec=id;
+  $$('.sec').forEach(b=>b.setAttribute('aria-current',b.dataset.sec===id));
+  $$('.cmds').forEach(u=>u.hidden=u.dataset.for!==id);
+  const list=$(`.cmds[data-for="${id}"]`);
+  const first=$('.cmd[aria-current=true]',list)||$('.cmd',list);
+  roving(list,first);roving($('.c1 .list'),$(`#s-${id}`));
+  if(focus)first.focus();
+  setPath();
+}
+function theme(i){
+  const t=D.themes[i];
+  for(const k in t)if(!['id','k'].includes(k))document.documentElement.style.setProperty('--'+k,t[k]);
+  $('#theme-k').textContent=t.k;
+}
+function run(id,{focus=false,push=true}={}){
+  const c=cmds.find(x=>x.id===id);if(!c)return;
+  if(c.sec!==sec)pickSec(c.sec);
+  cur=id;
+  $$('.cmd').forEach(b=>b.setAttribute('aria-current',b.dataset.cmd===id));
+  const btn=$(`.cmd[data-cmd="${id}"]`);roving(btn.closest('.list'),btn);
+  $$('.out').forEach(a=>{const on=a.dataset.out===id;a.hidden=!on;a.classList.toggle('run',on)});
+  if(c.theme!==null)theme(c.theme);
+  $('#out').scrollTop=0;
+  if(push){hist.push(c.id);hi=hist.length}
+  try{history.replaceState(null,'','#'+id)}catch(_){}
+  if(phone())level(2);
+  setPath();
+  if(focus)$('#out').focus();
+}
+// clicks
+$$('.sec').forEach(b=>b.addEventListener('click',()=>{
+  pickSec(b.dataset.sec);
+  if(phone()){level(1);setPath();$(`.cmds[data-for="${sec}"] .cmd[tabindex="0"]`).focus()}
+  else run(($(`.cmds[data-for="${sec}"] .cmd[aria-current=true]`)||$(`.cmds[data-for="${sec}"] .cmd`)).dataset.cmd);
+}));
+$$('.cmd').forEach(b=>b.addEventListener('click',()=>run(b.dataset.cmd)));
+// #tags in the text: a tag opens what it names, a section tag opens that section
+function go(t,focus){
+  if(cmds.some(c=>c.id===t))return run(t,{focus:focus&&!phone()});
+  const b=$(`#s-${t}`);if(b){b.click();if(!phone()&&focus)$('#out').focus()}
+}
+document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a.tg');if(!a)return;
+  ev.preventDefault();go(a.dataset.tag,true)});
+$('#back').addEventListener('click',()=>{level(Math.max(0,+app.dataset.level-1));setPath()});
+// keyboard: arrows inside a column, left and right between columns, Enter runs
+function move(list,dir){
+  const items=$$('.it',list),i=items.indexOf(document.activeElement);
+  const n=items[Math.min(items.length-1,Math.max(0,(dir==='home'?0:dir==='end'?items.length-1:i+dir)))];
+  roving(list,n);n.focus();
+  if(n.classList.contains('sec'))pickSec(n.dataset.sec);
+}
+document.addEventListener('keydown',ev=>{
+  const a=document.activeElement,k=ev.key;
+  if(a===inp)return;
+  if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  const list=a&&a.closest&&a.closest('.list');
+  if(list&&(k==='ArrowDown'||k==='ArrowUp'||k==='Home'||k==='End')){ev.preventDefault();move(list,k==='ArrowDown'?1:k==='ArrowUp'?-1:k==='Home'?'home':'end');return}
+  const inSec=a&&a.classList&&a.classList.contains('sec'),inCmd=a&&a.classList&&a.classList.contains('cmd');
+  const inOut=a&&a.closest&&a.closest('.c3');
+  const enterSec=()=>{ev.preventDefault();if(phone())level(1);pickSec(sec,true);
+    if(!phone()){const b=$(`.cmds[data-for="${sec}"] .cmd[tabindex="0"]`);run(b.dataset.cmd);b.focus()}};
+  if(k==='ArrowRight'&&inSec)return enterSec();
+  if(k==='ArrowRight'&&inCmd){ev.preventDefault();run(a.dataset.cmd,{focus:true});return}
+  if((k==='ArrowLeft'||k==='Escape')&&inCmd){ev.preventDefault();if(phone())level(0);setPath();$(`#s-${sec}`).focus();return}
+  if((k==='ArrowLeft'||k==='Escape')&&inOut){ev.preventDefault();if(phone())level(1);setPath();$(`.cmd[data-cmd="${cur}"]`).focus();return}
+  if(k==='Enter'&&inSec)return enterSec();
+  if(k==='Enter'&&inCmd){ev.preventDefault();run(a.dataset.cmd,{focus:true});return}
+  if(k==='/'){ev.preventDefault();inp.focus();return}
+  if(k.length===1&&/\S/.test(k)&&!(a&&a.closest&&a.closest('a,[contenteditable]'))){inp.focus()}
+});
+// typed commands
+const norm=s=>s.toLowerCase().replace(/^#/,'').replace(/\s+/g,' ').trim();
+function match(q){
+  q=norm(q);if(!q)return cmds.slice(0,8);
+  const w=q.split(' ');
+  const score=c=>{const l=c.id,d=c.desc.toLowerCase();
+    if(l===q)return 0;if(l.startsWith(q))return 1;
+    if(w.every(x=>l.includes(x)))return 2;if(w.every(x=>(l+' '+d+' '+c.sec).includes(x)))return 3;return 9};
+  return cmds.map(c=>[score(c),c]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).slice(0,8);
+}
+function draw(){
+  drawnQ=inp.value;shown=match(inp.value);sel=Math.min(sel,Math.max(0,shown.length-1));
+  if(!shown.length){menu.hidden=true;return}
+  menu.innerHTML=shown.map((c,i)=>`<li role="option" id="o${i}" aria-selected="${i===sel}" data-i="${i}"><b>#${c.id}</b><span>${c.desc}</span></li>`).join('');
+  menu.hidden=false;inp.setAttribute('aria-activedescendant','o'+sel);
+}
+inp.addEventListener('focus',()=>{sel=0;draw();inp.setAttribute('aria-expanded','true')});
+inp.addEventListener('blur',()=>setTimeout(()=>{menu.hidden=true;inp.setAttribute('aria-expanded','false')},120));
+inp.addEventListener('input',()=>{sel=0;msg.textContent='';draw()});
+menu.addEventListener('mousedown',ev=>{const li=ev.target.closest('li');if(li){ev.preventDefault();exec(shown[+li.dataset.i])}});
+function exec(c){
+  if(!c){msg.textContent=`No tag called ${inp.value.trim()}. Try help`;return}
+  inp.value='';menu.hidden=true;msg.textContent='';
+  run(c.id,{focus:!phone()});
+}
+inp.addEventListener('keydown',ev=>{
+  const k=ev.key;
+  if(k==='ArrowDown'&&!menu.hidden){ev.preventDefault();sel=(sel+1)%shown.length;draw()}
+  else if(k==='ArrowUp'&&!menu.hidden&&inp.value){ev.preventDefault();sel=(sel-1+shown.length)%shown.length;draw()}
+  else if(k==='ArrowUp'&&hist.length){ev.preventDefault();hi=Math.max(0,hi-1);inp.value=hist[hi]||'';draw()}
+  else if(k==='Tab'&&!menu.hidden&&shown[sel]){ev.preventDefault();inp.value=shown[sel].id;draw()}
+  else if(k==='Enter'){ev.preventDefault();const q=norm(inp.value);if(!q)return;
+    if(q==='help'||q==='?')return exec(cmds.find(c=>c.id==='help'));
+    const s=D.sections.find(x=>x.id===q);if(s)return exec(cmds.find(c=>c.sec===s.id));
+    if(inp.value!==drawnQ){sel=0;draw()}
+    exec(shown[sel])}
+  else if(k==='Escape'){inp.value='';menu.hidden=true;inp.blur();$(`.cmd[data-cmd="${cur}"]`).focus()}
+});
+// clock, like the PDA's
+const tick=()=>{const d=new Date();$('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+tick();setInterval(tick,15000);
+// start from the address, if it names a command
+const h=location.hash.slice(1);
+if(h&&cmds.some(c=>c.id===h))run(h,{push:false});
+else if(h&&D.sections.some(s=>s.id===h)){level(phone()?0:2);go(h,false)}
+else{level(phone()?0:2);setPath()}
+})();
+</script>
 </body>
 </html>

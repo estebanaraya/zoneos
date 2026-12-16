@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build on zoneOS</title>
+<meta name="description" content="Build add-ons with the zoneOS framework.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<style>
+:root{
+ color-scheme:dark;
+ --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+ /* MD3 dark neutrals: one surface ramp, two outlines */
+ /* zoneOS tokens (docs/zoneos.css): surface.ground, surface.panel, ink.1, ink.2, line.frame, line.hairline, state.warn */
+ --surface:#000000;--sc-lowest:#000000;--sc-low:#0D0D0D;--sc:#0D0D0D;
+ --on-surface:#F2F2F2;--on-surface-v:#9A9A9A;
+ --outline:#3D3D3D;--outline-v:#2D2D2D;
+ --warn:#FFB159;--logo-ground:#1D0706;--logo-off:#45161A;--logo-ink:#A38E8A;
+ /* derived, no token yet: raised rows, menus and a third ink */
+ --sc-high:#161616;--sc-highest:#1F1F1F;--on-surface-m:#6E6E6E;
+ --primary:#6AFF59;--on-primary:#000000;--primary-container:#233d20;--on-primary-container:#d8f0d4;--secondary-container:#232f22;--on-secondary-container:#dfecdd;
+ /* type scale */
+ --t-title:500 13px/20px var(--mono);
+ --t-body:400 13px/20px var(--mono);
+ --t-body-s:400 12px/18px var(--mono);
+ --t-label:500 11px/16px var(--mono);
+ --t-prose:400 14px/22px var(--sans);
+ /* shape, spacing, motion */
+ --r-xs:4px;--r-s:6px;
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+ --ease:cubic-bezier(.2,0,0,1);--ease-dec:cubic-bezier(.05,.7,.1,1);--d-s:120ms;--d-m:220ms;
+}
+/* The zoneOS docs pages (guide/ and reference/), built by scripts/build-zoneos-docs.js with the site's :root tokens in front of
+   this file. Each rule follows one of the site's own (index.html): its top bar, its sections column with the Releases, Guide and
+   Reference links at its foot, its text pages (one reading column, 760px), its tags, prose, steps and tables. The page scrolls as
+   one document instead of the site's fixed columns, and on a phone the sections become one row of tags under the top bar. */
+*{box-sizing:border-box}
+html{scroll-padding-top:56px}
+body{margin:0;background:var(--surface);color:var(--on-surface);font:var(--t-body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+
+/* state layers */
+.st{position:relative;isolation:isolate}
+.st::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;z-index:-1;transition:opacity var(--d-s) var(--ease)}
+.st:hover::before{opacity:.06}
+.st:focus-visible::before{opacity:.1}
+.st:active::before{opacity:.12}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:var(--s4);height:40px;padding:0 var(--s4);background:var(--sc-lowest);border-bottom:1px solid var(--outline-v)}
+.brand{display:flex;align-items:center;gap:var(--s3);font:var(--t-title);color:var(--on-surface);text-decoration:none}
+.logo{display:block;flex:none;color:var(--primary)}
+.ver{font:var(--t-label);color:var(--on-surface-m);white-space:nowrap}
+.path{font:var(--t-body-s);color:var(--on-surface-v);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.path a{text-decoration:none}
+.path b{color:var(--on-surface);font-weight:500}
+.path i{font-style:normal;color:var(--on-surface-m);padding:0 6px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:var(--s4);white-space:nowrap;font:var(--t-body-s);color:var(--on-surface-v)}
+.lnk{color:var(--primary);text-underline-offset:3px;text-decoration-thickness:1px}
+
+/* sections column beside one reading column */
+.doc{display:grid;grid-template-columns:208px minmax(0,1fr);align-items:start}
+.toc{position:sticky;top:40px;display:flex;flex-direction:column;height:calc(100vh - 40px);height:calc(100dvh - 40px);background:var(--sc-low);border-right:1px solid var(--outline-v)}
+.list{position:relative;list-style:none;margin:0;padding:var(--s2) 0;overflow:auto;flex:1;min-height:0}
+.it{display:flex;width:100%;align-items:center;gap:var(--s3);padding:0 var(--s4);color:var(--on-surface-v);text-decoration:none;transition:color var(--d-s) var(--ease)}
+.it::after{content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:0 2px 2px 0;background:var(--primary);transform:scaleY(0);transition:transform var(--d-m) var(--ease-dec)}
+.it[aria-current]{color:var(--on-surface);background:var(--sc-high)}
+.it[aria-current]::after{transform:scaleY(1)}
+.sec{min-height:36px;padding-top:8px;padding-bottom:8px;font:var(--t-title)}
+.it-n{font:var(--t-label);color:var(--on-surface-m);width:16px;flex:none}
+.sec[aria-current] .it-n{color:var(--primary)}
+.col-f{flex:none;display:flex;flex-direction:column;gap:6px;padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--outline-v);font:var(--t-body-s)}
+.col-f .lnk{color:var(--on-surface-v);text-decoration:none}
+.col-f .lnk:hover,.col-f .lnk[aria-current]{color:var(--on-surface)}
+.wip{color:var(--warn)}
+
+/* reading column */
+.read{min-width:0;padding:var(--s5) var(--s6) var(--s6)}
+.read>*{max-width:760px}
+.trail{display:flex;align-items:center;gap:6px;margin:0 0 var(--s2);font:var(--t-body-s);color:var(--on-surface-v)}
+.trail i{font-style:normal;color:var(--on-surface-m)}
+.trail b{font-weight:500;color:var(--on-surface)}
+.trail b span{color:var(--primary)}
+.tg{display:inline-block;line-height:20px;padding:0 6px;border-radius:var(--r-xs);background:var(--sc-high);color:var(--on-surface);font:var(--t-body-s);text-decoration:none;white-space:nowrap;transition:background var(--d-s) var(--ease),color var(--d-s) var(--ease)}
+.tg span{color:var(--primary)}
+.tg:hover{background:var(--sc-highest);color:var(--primary)}
+.tg:focus-visible{outline-offset:0}
+.md{counter-reset:sec}
+.md h1{margin:0;font:700 20px/28px var(--mono);letter-spacing:-.01em}
+.md .by{margin:var(--s1) 0 0;font:var(--t-label);color:var(--on-surface-m)}
+.md h2{counter-increment:sec;margin:var(--s6) 0 0;padding-top:var(--s5);border-top:1px solid var(--outline-v);font:700 16px/24px var(--mono);letter-spacing:-.01em}
+.md h2::before{content:counter(sec,decimal-leading-zero);display:inline-block;width:32px;font:var(--t-label);color:var(--primary);vertical-align:2px}
+.md h3{margin:var(--s5) 0 0;font:var(--t-title)}
+.md h3::before{content:"";display:inline-block;width:6px;height:6px;margin-right:var(--s2);background:var(--primary);vertical-align:2px}
+.md p{margin:var(--s3) 0 0;font:var(--t-prose);color:var(--on-surface-v);max-width:68ch}
+.md h1+.by+p{margin-top:var(--s5)}
+.md strong{font-weight:700;color:var(--on-surface)}
+.md strong.wip{color:var(--warn)}
+.md code{font:var(--t-body-s);padding:1px 6px;border-radius:var(--r-xs);background:var(--sc-high);color:var(--on-surface)}
+.md pre{box-sizing:border-box;max-width:100%;padding:var(--s3);overflow-wrap:anywhere;white-space:pre-wrap;background:var(--sc-high)}
+.md pre code{padding:0;background:none;white-space:inherit}
+.md ul{list-style:none;margin:var(--s3) 0 0;padding:0;max-width:68ch}
+.md ul li{position:relative;padding-left:20px;font:var(--t-prose);color:var(--on-surface-v)}
+.md ul li+li{margin-top:var(--s2)}
+.md ul li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;background:var(--primary)}
+.md ol{list-style:none;counter-reset:step;margin:var(--s4) 0 0;padding:0;border-top:1px solid var(--outline-v)}
+.md ol li{counter-increment:step;position:relative;padding:12px 0 12px 32px;border-bottom:1px solid var(--outline-v);font:var(--t-prose);color:var(--on-surface)}
+.md ol li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:15px;font:var(--t-label);color:var(--primary)}
+.tbl-w{margin-top:var(--s4);overflow-x:auto;border:1px solid var(--outline-v);border-radius:var(--r-s)}
+.tbl{border-collapse:collapse;width:100%;font:var(--t-body-s)}
+.tbl th{text-align:left;font:var(--t-label);letter-spacing:.06em;text-transform:uppercase;color:var(--on-surface-m);padding:8px var(--s3);border-bottom:1px solid var(--outline-v);background:var(--sc-low);white-space:nowrap}
+.tbl td{min-width:12ch;padding:9px var(--s3);border-bottom:1px solid var(--outline-v);color:var(--on-surface-v);vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td:first-child{color:var(--on-surface)}
+.rel{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:var(--s6) 0 0;padding-top:var(--s4);border-top:1px solid var(--outline-v)}
+.rel-k{font:var(--t-label);letter-spacing:.08em;text-transform:uppercase;color:var(--on-surface-m);margin-right:var(--s2)}
+
+@media (prefers-reduced-motion:reduce){.it::after,.st::before{transition:none}}
+
+/* medium: the site's narrower sections column and padding */
+@media (max-width:1180px){
+ .doc{grid-template-columns:184px minmax(0,1fr)}
+ .read{padding:var(--s4) var(--s5) var(--s5)}
+}
+
+/* phone: the sections as one row of tags held under the top bar */
+@media (max-width:760px){
+ html{scroll-padding-top:112px}
+ .top{height:48px;padding:0 var(--s2) 0 var(--s3);gap:var(--s2)}
+ .ver,.top-r{display:none}
+ .doc{display:block}
+ .toc{top:48px;z-index:1;height:auto;border-right:0;border-bottom:1px solid var(--outline-v)}
+ .toc .list{display:flex;gap:6px;padding:var(--s2) var(--s3);overflow-x:auto;scrollbar-width:none}
+ .toc .list::-webkit-scrollbar{display:none}
+ .toc .it{width:auto;min-height:32px;padding:0 var(--s3);border-radius:var(--r-xs);white-space:nowrap;background:var(--sc-high)}
+ .toc .it::after{top:auto;bottom:0;left:var(--s3);right:var(--s3);width:auto;height:2px;border-radius:0;transform:scaleX(0)}
+ .toc .it[aria-current]::after{transform:scaleX(1)}
+ .col-f{display:none}
+ .read{padding:var(--s4)}
+ .md h2{margin-top:var(--s5);padding-top:var(--s4)}
+}
+.md pre{overflow:auto;white-space:pre}.md pre code{white-space:pre}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="../"><svg class="logo" width="57" height="14" viewBox="0 0 891 219" role="img" aria-label="zoneOS"><path fill="#F2F2F2" d="M0 0h27v27h-27zM32 0h27v27h-27zM64 0h27v27h-27zM128 0h27v27h-27zM160 0h27v27h-27zM192 0h27v27h-27zM256 0h27v27h-27zM352 0h27v27h-27zM416 0h27v27h-27zM448 0h27v27h-27zM480 0h27v27h-27zM768 0h27v27h-27zM800 0h27v27h-27zM832 0h27v27h-27zM64 32h27v27h-27zM128 32h27v27h-27zM192 32h27v27h-27zM256 32h27v27h-27zM288 32h27v27h-27zM352 32h27v27h-27zM416 32h27v27h-27zM768 32h27v27h-27zM32 64h27v27h-27zM128 64h27v27h-27zM192 64h27v27h-27zM256 64h27v27h-27zM320 64h27v27h-27zM352 64h27v27h-27zM416 64h27v27h-27zM448 64h27v27h-27zM768 64h27v27h-27zM800 64h27v27h-27zM0 96h27v27h-27zM128 96h27v27h-27zM192 96h27v27h-27zM256 96h27v27h-27zM352 96h27v27h-27zM416 96h27v27h-27zM832 96h27v27h-27zM0 128h27v27h-27zM32 128h27v27h-27zM64 128h27v27h-27zM128 128h27v27h-27zM160 128h27v27h-27zM192 128h27v27h-27zM256 128h27v27h-27zM352 128h27v27h-27zM416 128h27v27h-27zM448 128h27v27h-27zM480 128h27v27h-27zM768 128h27v27h-27zM800 128h27v27h-27zM832 128h27v27h-27z"/><path class="lg-o" fill="currentColor" d="M544 0h27v27h-27zM576 0h27v27h-27zM608 0h27v27h-27zM640 0h27v27h-27zM672 0h27v27h-27zM704 0h27v27h-27zM544 32h27v27h-27zM704 32h27v27h-27zM544 64h27v27h-27zM704 64h27v27h-27zM544 96h27v27h-27zM704 96h27v27h-27zM544 128h27v27h-27zM704 128h27v27h-27zM544 160h27v27h-27zM704 160h27v27h-27zM544 192h27v27h-27zM576 192h27v27h-27zM608 192h27v27h-27zM640 192h27v27h-27zM672 192h27v27h-27zM704 192h27v27h-27z"/></svg><span class="ver">0.5.2-alpha</span></a>
+ <span class="path"><a href="../#docs"><b>docs</b></a><i>/</i>#build-on</span>
+ <span class="top-r"><a class="gh lnk" href="https://github.com/estebanaraya/zoneos" target="_blank" rel="noopener">GitHub ↗</a></span>
+</header>
+<div class="doc">
+ <nav class="toc" aria-label="Sections">
+  <ul class="list" role="list">
+   <li><a class="it sec st" href="#stability-and-safety"><span class="it-n">01</span><span class="it-l">Stability and safety</span></a></li>
+   <li><a class="it sec st" href="#pda-shell-and-routing"><span class="it-n">02</span><span class="it-l">PDA shell and routing</span></a></li>
+   <li><a class="it sec st" href="#inventory-and-crafting"><span class="it-n">03</span><span class="it-l">Inventory and crafting</span></a></li>
+   <li><a class="it sec st" href="#hud"><span class="it-n">04</span><span class="it-l">HUD</span></a></li>
+   <li><a class="it sec st" href="#ui-kit-colors-and-skins"><span class="it-n">05</span><span class="it-l">UI kit, colors and skins</span></a></li>
+   <li><a class="it sec st" href="#messages-and-maps"><span class="it-n">06</span><span class="it-l">Messages and maps</span></a></li>
+   <li><a class="it sec st" href="#before-release"><span class="it-n">07</span><span class="it-l">Before release</span></a></li>
+  </ul>
+  <div class="col-f">
+   <a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">Releases<span aria-hidden="true"> ↗</span></a>
+   <a class="lnk" href="../guide/">Guide</a>
+   <a class="lnk" href="../reference/">Reference</a>
+  </div>
+ </nav>
+ <main class="read" id="main">
+  <nav class="trail" aria-label="Breadcrumb"><a class="tg" href="../#docs"><span aria-hidden="true">#</span>docs</a><i aria-hidden="true">/</i><b><span aria-hidden="true">#</span>build-on</b></nav>
+  <article class="md">
+<h1 id="build-on-zoneos">Build on zoneOS</h1>
+<p>zoneOS is a UI framework for S.T.A.L.K.E.R. Anomaly with G.A.M.M.A. Add-ons can add PDA tabs, inventory marks, HUD layers and other interfaces while using the same themes and screen styles.</p>
+<p>The framework covers 23 public seams: 19 runtime hooks, the token checker, the UI rules, the component kit and the compatibility contract. The examples below target 0.5.2-alpha. They require G.A.M.M.A., Modded Exes 2026.10.11 or later, Wearable Devices 0.10.3 or later, and the DX11 renderer. The HUD effects hook also requires shader bus v7 or later.</p>
+<p>Place your add-on below <code>Z_PDA_Redesign</code> in MO2. Keep your source in your own mod folder and leave zoneOS files unchanged. Internal functions outside the documented hooks can change without notice.</p>
+<h2 id="stability-and-safety">Stability and safety</h2>
+<p>The alpha stability promise covers only behavior demonstrated by the published examples. Signatures, optional fields and token names may change between minor alpha versions. Breaking changes to documented seams are listed in release notes with migration steps. Report a broken hook at <a href="https://github.com/estebanaraya/zoneos/issues" class="lnk" target="_blank" rel="noopener">GitHub issues<span aria-hidden="true"> ↗</span></a>.</p>
+<p>The examples share the loader below. It checks for the script file before asking the engine to load a module, and checks the public version before registration. Copy the loader and an example into the named paths in your add-on. Check <code>utils_pdar_guard.enabled()</code> before assuming the PDA shell is active. Register callbacks in <code>on_game_start</code>, except for <code>pda_dynamic_tabs.register</code>, which must wait for <code>actor_on_first_update</code>.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_support.script</code></p>
+<pre><code class="language-lua">-- Load optional zoneOS modules only when their script files are present.
+function module(name)
+    local loaded = rawget(_G, name)
+    if loaded then return loaded end
+    local ok, found = pcall(function()
+        return getFS():exist("$game_scripts$", name .. ".script")
+    end)
+    if not ok or not found then return nil end
+    local success, result = pcall(function() return _G[name] end)
+    if success then return result end
+    printf("[zoneos example] unable to load " .. name .. ": " .. tostring(result))
+    return nil
+end
+
+function ready()
+    local guard = module("utils_pdar_guard")
+    if not guard or type(guard.VERSION) ~= "string" then return false end
+    local major, minor, patch = guard.VERSION:match("^(%d+)%.(%d+)%.(%d+)")
+    if not major then return false end
+    major, minor, patch = tonumber(major), tonumber(minor), tonumber(patch)
+    return major &gt; 0 or minor &gt; 5 or (minor == 5 and patch &gt;= 2)
+end
+</code></pre>
+<p>Keep a shown <code>CUIScriptWnd</code> referenced until it closes. Call <code>k:release(handle)</code> before detaching a kit handle with click targets. Keep add-on settings on your own MCM page. Restart the game after changing a script or XML file.</p>
+<p>The <a href="../compatibility/" class="lnk">compatibility contract</a> covers the native hooks that remain available. Use the <a href="../ui-rules/" class="lnk">UI rules</a> and <a href="../kit/" class="lnk">component kit</a> when designing an interface. The <a href="../starter/" class="lnk">starter instructions</a> are available for an add-on repository.</p>
+<h2 id="pda-shell-and-routing">PDA shell and routing</h2>
+<h3 id="notes-tab">Notes tab</h3>
+<p><code>ui_pdar_shell.register_tab(id, constructor, rail)</code> adds a tab. The constructor receives the shell, its host and a rectangle. The rail takes three extra tabs at current sizes. Set the example note with <code>zoneos_example_notes.set_note(text)</code>. The note is saved and shown in the tab. The tab also needs a string table entry for its rail label.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_notes.script</code></p>
+<pre><code class="language-lua">local note = "No field notes yet."
+
+function set_note(text)
+    if type(text) ~= "string" then return false end
+    note = string.sub(text, 1, 160)
+    return true
+end
+
+local function new(shell, host, rect)
+    local k = shell:kit()
+    local wnd = CUIWindow()
+    wnd:SetAutoDelete(true)
+    wnd:SetWndRect(Frect():set(k.x(rect.x or 0), rect.y or 0,
+        k.x((rect.x or 0) + rect.w), (rect.y or 0) + rect.h))
+    host:AttachChild(wnd)
+    local panel = k:fill(wnd, 0, 0, rect.w, rect.h, "surface.panel")
+    local label = k:text(wnd, note, 16, 16, rect.w - 32, "body", "ink.1", { lines = 4 })
+    local tab = { wnd = wnd }
+    function tab:on_show() k:set_text(label, note) end
+    function tab:update() end
+    return tab
+end
+
+local function save(data) data.zoneos_example_note = note end
+local function load(data)
+    note = type(data.zoneos_example_note) == "string" and string.sub(data.zoneos_example_note, 1, 160) or "No field notes yet."
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then
+        printf("[zoneos example] notes tab skipped: zoneOS unavailable")
+        return
+    end
+    local guard = support.module("utils_pdar_guard")
+    if not (guard and type(guard.enabled) == "function" and guard.enabled()) then return end
+    local shell = support.module("ui_pdar_shell")
+    if not (shell and type(shell.register_tab) == "function") then return end
+    if shell.register_tab("zoneos_example_notes", new, { glyph = "guide", label = "st_zoneos_example_notes" }) then
+        RegisterScriptCallback("save_state", save)
+        RegisterScriptCallback("load_state", load)
+        printf("[zoneos example] notes tab registered")
+    end
+end
+</code></pre>
+<p>Add the rail label to an English string table:</p>
+<p>File: <code>gamedata/configs/text/eng/ui_st_zoneos_example_notes.xml</code></p>
+<pre><code class="language-xml">&lt;?xml version="1.0" encoding="windows-1251"?&gt;
+&lt;string_table&gt;
+    &lt;string id="st_zoneos_example_notes"&gt;&lt;text&gt;Field notes&lt;/text&gt;&lt;/string&gt;
+&lt;/string_table&gt;
+</code></pre>
+<h3 id="owned-section">Owned section</h3>
+<p><code>utils_pdar_router.own(section, fn)</code> routes a custom section to the window returned by <code>fn(section)</code>. Register a dynamic section at <code>actor_on_first_update</code>, then pass its ID to <code>own</code>. Do not claim the built-in sections. <strong>No example yet.</strong></p>
+<h3 id="route-listener">Route listener</h3>
+<p><code>utils_pdar_router.on_route(fn)</code> calls <code>fn(section)</code> after a routed section change. This example plays a short cue when the encyclopedia opens.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_section_cue.script</code></p>
+<pre><code class="language-lua">local sound
+
+local function section_changed(section)
+    if section ~= "eptEncyclopedia" then return end
+    local ok, err = pcall(function()
+        local path = "pdar\\hud_boot_short"
+        if not (db.actor and getFS():exist("$game_sounds$", path .. ".ogg")) then return end
+        sound = sound_object(path)
+        sound:play(db.actor, 0, sound_object.s2d)
+    end)
+    if not ok then printf("[zoneos example] section cue: " .. tostring(err)) end
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local router = support.module("utils_pdar_router")
+    if not (router and type(router.on_route) == "function") then return end
+    router.on_route(section_changed)
+    printf("[zoneos example] section cue registered")
+end
+</code></pre>
+<h2 id="inventory-and-crafting">Inventory and crafting</h2>
+<h3 id="slot-provider">Slot provider</h3>
+<p><code>utils_pdar_inv_providers.register(provider)</code> adds equipment boxes, chips and their drop rules. Give each provider a unique ID, <code>present</code> and <code>signature</code> functions. Custom box placement needs a <code>decl</code> function. <strong>No example yet.</strong></p>
+<h3 id="cell-drop">Cell drop</h3>
+<p><code>ui_pdar_inv_provided.add_cell_drop(fn, name)</code> calls <code>fn(gui, obj)</code> for inventory cell drops outside trade. Return true when the add-on handled the drop. <strong>No example yet.</strong></p>
+<h3 id="inventory-install">Inventory install</h3>
+<p><code>ui_pdar_inv.add_install(name, fn)</code> runs an install callback after zoneOS installs its inventory wrappers. The <code>wrap</code>, <code>wrap_instead</code> and <code>wrap_around</code> functions let an add-on extend inventory methods. <strong>No example yet.</strong></p>
+<h3 id="item-mark">Item mark</h3>
+<p><code>utils_pdar_inv_data.add_marks(fn)</code> calls <code>fn(obj, section, cell, model)</code> for an inventory item. This example adds the existing target mark to its own quest note. The add-on includes the example item definition.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_quest_mark.script</code></p>
+<pre><code class="language-lua">local function mark(_, section, _, model)
+    local ok, err = pcall(function()
+        if section == "zoneos_example_quest_note" then
+            model.marks[#model.marks + 1] = "target"
+        end
+    end)
+    if not ok then printf("[zoneos example] quest mark: " .. tostring(err)) end
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local inventory = support.module("utils_pdar_inv_data")
+    if not (inventory and type(inventory.add_marks) == "function") then return end
+    if inventory.add_marks(mark) then
+        printf("[zoneos example] quest mark registered")
+    end
+end
+</code></pre>
+<p>Add the example note as a DLTX section:</p>
+<p>File: <code>gamedata/configs/mod_system_zoneos_example_note.ltx</code></p>
+<pre><code class="language-ini">[zoneos_example_quest_note]:jup_b10_notes_01
+</code></pre>
+<h3 id="attachment-adapter">Attachment adapter</h3>
+<p><code>utils_pdar_attach.register(adapter)</code> adds attachment rows and actions. An adapter supplies a unique <code>id</code>, <code>rows(host)</code> and <code>act(host, row, verb, part)</code>. <strong>No example yet.</strong></p>
+<h3 id="bench-driver">Bench driver</h3>
+<p><code>ui_pdar_bench.register(name, driver)</code> associates a registered game window with a Bench driver. <code>ui_pdar_bench.content_pane(bench, side)</code> clears and returns the list or right pane for drawing. Replacing a driver cannot undo an earlier driver's install. <strong>No example yet.</strong></p>
+<h2 id="hud">HUD</h2>
+<h3 id="extra-layer">Extra layer</h3>
+<p><code>ui_pdar_hud_layers.add_extra(entry)</code> adds a HUD layer. The entry names the layer and provides <code>build(kit, holder, tier)</code>. The returned layer supplies <code>root</code>, <code>set</code>, <code>animate</code> and <code>release</code>. This example draws a radiation reading and follows the HUD fade.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_geiger.script</code></p>
+<pre><code class="language-lua">local function build(k, holder)
+    local support = zoneos_example_support
+    local colors = support.module("utils_pdar_color")
+    if not colors then return nil end
+    local panel = k:fill(holder, 32, 80, 160, 32, "surface.panel")
+    local label = k:text(panel.wnd, "RAD 0%", 8, 4, 144, "body-small", "ink.1")
+    local layer = { root = panel.wnd }
+
+    function layer.set(readings)
+        local ok, err = pcall(function()
+            local value = math.max(0, math.min(1, tonumber(readings.radiation) or 0))
+            k:set_text(label, "RAD " .. tostring(math.floor(value * 100 + 0.5)) .. "%")
+        end)
+        if not ok then printf("[zoneos example] geiger reading: " .. tostring(err)) end
+    end
+
+    function layer.animate(_, fade)
+        local ok, err = pcall(function()
+            local alpha = math.floor(math.max(0, math.min(1, tonumber(fade) or 0)) * 255 + 0.5)
+            k:set_ink(panel, colors.argb_alpha("surface.panel", alpha))
+            k:set_ink(label, colors.argb_alpha("ink.1", alpha))
+            panel.wnd:Show(alpha &gt; 0)
+        end)
+        if not ok then printf("[zoneos example] geiger fade: " .. tostring(err)) end
+    end
+
+    function layer.release()
+        k:release(label)
+        k:release(panel)
+    end
+    return layer
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local layers = support.module("ui_pdar_hud_layers")
+    if not (layers and type(layers.add_extra) == "function") then return end
+    layers.add_extra({ name = "zoneos_example_geiger", keyed = false, build = build })
+    printf("[zoneos example] geiger layer registered")
+end
+</code></pre>
+<h3 id="opacity-multiplier">Opacity multiplier</h3>
+<p><code>ui_pdar_hud.add_mult(fn)</code> multiplies HUD opacity by the number returned from <code>fn(layer_name)</code>. Call <code>zoneos_example_hud_dim.stun(duration_ms)</code> from a scripted event to dim the HUD temporarily.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_hud_dim.script</code></p>
+<pre><code class="language-lua">local until_ms = 0
+
+function stun(duration_ms)
+    local duration = tonumber(duration_ms)
+    if not duration or duration ~= duration then return end
+    until_ms = time_global() + math.max(0, math.min(duration, 10000))
+end
+
+local function opacity_multiplier()
+    local ok, now = pcall(time_global)
+    if ok and now &lt; until_ms then return 0.25 end
+    return 1
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local hud = support.module("ui_pdar_hud")
+    if not (hud and type(hud.add_mult) == "function") then return end
+    if hud.add_mult(opacity_multiplier) then
+        printf("[zoneos example] HUD dim registered")
+    end
+end
+</code></pre>
+<h3 id="settings-listener">Settings listener</h3>
+<p><code>utils_pdar_hud_cfg.on_change(fn)</code> calls a listener when HUD settings change and returns an unsubscribe function. Call <code>zoneos_example_hud_companion.bind(window)</code> with your companion window to follow the HUD switch.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_hud_companion.script</code></p>
+<pre><code class="language-lua">local widget, settings, unsubscribe
+
+local function refresh()
+    if not (widget and settings) then return end
+    local ok, err = pcall(function() widget:Show(settings.switch_on()) end)
+    if not ok then printf("[zoneos example] HUD companion: " .. tostring(err)) end
+end
+
+function bind(window)
+    widget = window
+    refresh()
+end
+
+function release()
+    if unsubscribe then unsubscribe(); unsubscribe = nil end
+    widget, settings = nil, nil
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local cfg = support.module("utils_pdar_hud_cfg")
+    if not (cfg and type(cfg.on_change) == "function" and type(cfg.switch_on) == "function") then return end
+    release()
+    settings = cfg
+    unsubscribe = cfg.on_change(refresh)
+    printf("[zoneos example] HUD companion registered")
+end
+</code></pre>
+<h3 id="shader-effects">Shader effects</h3>
+<p><code>utils_pdar_hud_fx.allocate(name, count)</code> reserves rows, and <code>register(name, first, count, option, priority, cancel)</code> registers the effect family. The shared shader bus lane has eight rows for add-ons. It requires DX11 and shader bus v7 or later. <strong>No example yet.</strong></p>
+<h2 id="ui-kit-colors-and-skins">UI kit, colors and skins</h2>
+<h3 id="ui-kit">UI kit</h3>
+<p><code>utils_pdar_kit.ctx(owner)</code> creates a context for a <code>CUIScriptWnd</code>. It provides layout, text, buttons and other controls in design units. Call <code>k:update()</code> each frame and release click targets before detaching them. <strong>No example yet.</strong></p>
+<h3 id="color-tokens">Color tokens</h3>
+<p><code>utils_pdar_color</code> provides <code>argb</code>, <code>argb_alpha</code>, <code>rgb</code>, <code>blend</code>, <code>size</code>, <code>role</code> and <code>generation</code>. Call <code>zoneos_example_status_strip.paint(panel, line, label, warning)</code> with your existing windows to paint them with semantic tokens.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_status_strip.script</code></p>
+<pre><code class="language-lua">local colors
+
+function paint(panel, line, label, warning)
+    if not colors then return false end
+    local ok, err = pcall(function()
+        panel:SetTextureColor(colors.argb("surface.panel"))
+        line:SetTextureColor(colors.argb("line.frame"))
+        label:SetTextColor(colors.argb("ink.1"))
+        warning:SetTextColor(colors.argb("state.warn"))
+    end)
+    if not ok then printf("[zoneos example] status strip: " .. tostring(err)) end
+    return ok
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local module = support.module("utils_pdar_color")
+    if not (module and type(module.argb) == "function") then return end
+    colors = module
+    printf("[zoneos example] status strip registered")
+end
+</code></pre>
+<h3 id="theme-listener">Theme listener</h3>
+<p><code>utils_pdar_theme.on_change(fn)</code> calls a listener after a theme or screen change. Call <code>zoneos_example_theme_overlay.bind(window)</code> to recolor your overlay. Call <code>zoneos_example_theme_overlay.release()</code> when it closes.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_theme_overlay.script</code></p>
+<pre><code class="language-lua">local overlay, colors
+
+local function recolor()
+    if not (overlay and colors) then return end
+    local ok, err = pcall(function() overlay:SetTextureColor(colors.argb("surface.panel")) end)
+    if not ok then printf("[zoneos example] theme overlay: " .. tostring(err)) end
+end
+
+function bind(window)
+    overlay = window
+    recolor()
+end
+
+function release()
+    overlay = nil
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local theme = support.module("utils_pdar_theme")
+    colors = support.module("utils_pdar_color")
+    if not (theme and type(theme.on_change) == "function" and colors and type(colors.argb) == "function") then return end
+    theme.on_change(recolor)
+    printf("[zoneos example] theme overlay registered")
+end
+</code></pre>
+<h3 id="skins">Skins</h3>
+<p><code>utils_pdar_skin</code> provides <code>has</code>, <code>region</code>, <code>px_size</code>, <code>draw</code>, <code>frame</code>, <code>icon_style</code> and <code>use</code>. Missing regions in a registered skin fall back to the default skin. <strong>No example yet.</strong></p>
+<h3 id="token-checker">Token checker</h3>
+<p>The <a href="../tokens/zoneos-token-tools.zip" class="lnk">token tools download</a> includes the token source and checker. Run <code>node scripts/check-tokens.js path-to-your-tokens.json</code> from the extracted tools folder. The checker reports contrast and color separation failures. <strong>No example yet.</strong></p>
+<h2 id="messages-and-maps">Messages and maps</h2>
+<h3 id="message-listener">Message listener</h3>
+<p><code>utils_pdar_messages.on_news(fn)</code> calls <code>fn(caption, text, icon, kind, show_time)</code> for captured messages and returns an unsubscribe function. This example logs English emission and surge warnings. Call <code>zoneos_example_emission_logger.stop()</code> when the listener is no longer needed.</p>
+<p>File: <code>gamedata/scripts/zoneos_example_emission_logger.script</code></p>
+<pre><code class="language-lua">local unsubscribe
+
+local function on_news(caption, text)
+    local ok, err = pcall(function()
+        local message = string.lower(tostring(caption or "") .. " " .. tostring(text or ""))
+        if string.find(message, "emission", 1, true) or string.find(message, "surge", 1, true) then
+            printf("[zoneos example] emission warning: " .. tostring(caption))
+        end
+    end)
+    if not ok then printf("[zoneos example] emission logger: " .. tostring(err)) end
+end
+
+function stop()
+    if unsubscribe then unsubscribe(); unsubscribe = nil end
+end
+
+function on_game_start()
+    local support = zoneos_example_support
+    if not support.ready() then return end
+    local messages = support.module("utils_pdar_messages")
+    if not (messages and type(messages.on_news) == "function") then return end
+    stop()
+    unsubscribe = messages.on_news(on_news)
+    printf("[zoneos example] emission logger registered")
+end
+</code></pre>
+<h3 id="map-backend">Map backend</h3>
+<p><code>utils_pdar_map.register(name, backend)</code> registers a backend. <code>set_default(name)</code> selects the default for new embedded maps, and <code>create(parent, x, y, w, h, name)</code> creates one. A backend supplies <code>new</code>, <code>show_level</code>, <code>center</code>, <code>span</code>, <code>local_of</code>, <code>world_at</code>, <code>spot_at</code>, <code>hint_of</code>, <code>set_layer</code>, <code>update</code> and <code>wnd</code>. This seam does not replace the full live PDA map or the HUD minimap. <strong>No example yet.</strong></p>
+<h2 id="before-release">Before release</h2>
+<p>Check your add-on with zoneOS enabled and disabled. Inspect the game log for errors. Test a dark OLED screen and a one-color screen. Keep your shown windows referenced, and verify every callback and texture your add-on uses.</p>
+<p>zoneOS code and design tokens use the MIT license. Artwork is excluded and third-party material keeps its own terms. See <a href="https://github.com/estebanaraya/zoneos/blob/main/LICENSE" class="lnk" target="_blank" rel="noopener">LICENSE<span aria-hidden="true"> ↗</span></a> and <a href="https://github.com/estebanaraya/zoneos/blob/main/THIRD_PARTY.md" class="lnk" target="_blank" rel="noopener">THIRD_PARTY.md<span aria-hidden="true"> ↗</span></a>. Link to <a href="https://github.com/estebanaraya/zoneos/releases" class="lnk" target="_blank" rel="noopener">releases<span aria-hidden="true"> ↗</span></a> when sharing zoneOS.</p>
+  </article>
+  <p class="rel"><span class="rel-k">See also</span><a class="tg" href="../reference/"><span aria-hidden="true">#</span>reference</a> <a class="tg" href="../#install-steps"><span aria-hidden="true">#</span>install-steps</a></p>
+ </main>
+</div>
+<script>
+(()=>{
+const hs=[...document.querySelectorAll('.md h2[id]')],row=document.querySelector('.toc .list');
+const ls=new Map([...row.querySelectorAll('.sec')].map(a=>[a.hash.slice(1),a]));
+const calm=matchMedia('(prefers-reduced-motion: reduce)');let cur=null;
+const pick=()=>{
+ const top=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+8;let id=null;
+ for(const h of hs){if(h.getBoundingClientRect().top<=top)id=h.id;else break}
+ if(hs.length&&innerHeight+scrollY>=document.documentElement.scrollHeight-2)id=hs[hs.length-1].id;
+ if(id===cur)return;
+ if(cur&&ls.has(cur))ls.get(cur).removeAttribute('aria-current');
+ cur=id;const a=id&&ls.get(id);if(!a)return;
+ a.setAttribute('aria-current','location');
+ if(row.scrollWidth>row.clientWidth)row.scrollTo({left:a.offsetLeft-12,behavior:calm.matches?'auto':'smooth'});
+};
+addEventListener('scroll',pick,{passive:true});addEventListener('resize',pick);pick();
+})();
+</script>
+</body>
+</html>
