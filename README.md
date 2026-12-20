@@ -2,7 +2,7 @@
 
 # zoneOS
 
-**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.** 0.5.2-alpha, a public alpha for testing.
+**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.** 0.5.3.1-alpha, a public alpha for testing.
 
 <img src="img/zos-startup-anim.gif" width="1280" alt="The zoneOS start animation">
 
