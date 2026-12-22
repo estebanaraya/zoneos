@@ -154,10 +154,11 @@ a{color:inherit}
 <div class="doc">
  <nav class="toc" aria-label="Sections">
   <ul class="list" role="list">
-   <li><a class="it sec st" href="#safe-loading-and-versions"><span class="it-n">01</span><span class="it-l">Safe loading and versions</span></a></li>
-   <li><a class="it sec st" href="#runtime-interfaces"><span class="it-n">02</span><span class="it-l">Runtime interfaces</span></a></li>
-   <li><a class="it sec st" href="#design-interfaces"><span class="it-n">03</span><span class="it-l">Design interfaces</span></a></li>
-   <li><a class="it sec st" href="#native-extensions-and-load-order"><span class="it-n">04</span><span class="it-l">Native extensions and load order</span></a></li>
+   <li><a class="it sec st" href="#requirements"><span class="it-n">01</span><span class="it-l">Requirements</span></a></li>
+   <li><a class="it sec st" href="#safe-loading-and-versions"><span class="it-n">02</span><span class="it-l">Safe loading and versions</span></a></li>
+   <li><a class="it sec st" href="#runtime-interfaces"><span class="it-n">03</span><span class="it-l">Runtime interfaces</span></a></li>
+   <li><a class="it sec st" href="#design-interfaces"><span class="it-n">04</span><span class="it-l">Design interfaces</span></a></li>
+   <li><a class="it sec st" href="#native-extensions-and-load-order"><span class="it-n">05</span><span class="it-l">Native extensions and load order</span></a></li>
   </ul>
   <div class="col-f">
    <a class="lnk" href="https://github.com/estebanaraya/zoneos/releases" target="_blank" rel="noopener">Releases<span aria-hidden="true"> ↗</span></a>
@@ -171,6 +172,12 @@ a{color:inherit}
 <h1 id="zoneos-compatibility-contract">zoneOS compatibility contract</h1>
 <p>The 0.5.2 alpha exposes 23 seams: 19 runtime interfaces, the token source and checker, the UI rules, the component kit and this contract. The stability promise covers the behaviour demonstrated by the published example add-ons in game. Hook signatures, optional fields and token names may change between minor alpha releases. Check the release notes for breaking changes and migration steps.</p>
 <p>Other functions in zoneOS modules are internal and may change without notice. Report a broken documented hook at <a href="https://github.com/estebanaraya/zoneos/issues" class="lnk" target="_blank" rel="noopener">GitHub issues<span aria-hidden="true"> ↗</span></a>, including your zoneOS version, hook and relevant game log.</p>
+<h2 id="requirements">Requirements</h2>
+<p>zoneOS is a UI framework for S.T.A.L.K.E.R. G.A.M.M.A., tested on installer version 920. It requires the DX11 renderer. DX9 and DX10 are not supported.</p>
+<p>These are the versions we tested and the minimum we support. Update each mod to the latest version.</p>
+<ul><li><strong>Required:</strong> <a href="https://github.com/themrdemonized/xray-monolith/releases" class="lnk" target="_blank" rel="noopener">Modded Exes 2026.12.21<span aria-hidden="true"> ↗</span></a> and <a href="https://github.com/sulikz/st-wearable-devices/releases" class="lnk" target="_blank" rel="noopener">Wearable Devices 0.10.3<span aria-hidden="true"> ↗</span></a>. G.A.M.M.A. ships older exes, so update Modded Exes and install Wearable Devices separately.</li><li><strong>Optional, tested with:</strong> <a href="https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders" class="lnk" target="_blank" rel="noopener">Screen Space Shaders 24 Hotfix 1<span aria-hidden="true"> ↗</span></a> and <a href="https://www.moddb.com/mods/stalker-anomaly/addons/hippos-shaders-and-atmospherics" class="lnk" target="_blank" rel="noopener">Atmospherics 2.69 for Screen Space Shaders 24<span aria-hidden="true"> ↗</span></a>. With Modded Exes 2026.12.21, both need their grass instancing installer option.</li></ul>
+<p>ROMEO players: run the latest ROMEO pack, and update anything in it that is older than the minimum.</p>
+<p>Bug reports on <a href="https://github.com/estebanaraya/zoneos/issues" class="lnk" target="_blank" rel="noopener">GitHub issues<span aria-hidden="true"> ↗</span></a> are supported on these versions or newer.</p>
 <h2 id="safe-loading-and-versions">Safe loading and versions</h2>
 <p>Read <code>utils_pdar_guard.VERSION</code> after loading the module. The 0.5.2 value is <code>0.5.2-alpha</code>. Compare the numeric major, minor and patch components rather than comparing version strings alphabetically. The starter file includes a loader and numeric comparison.</p>
 <p>For an optional module, first use <code>rawget(_G, name)</code> to see whether it is already loaded. If it is not loaded, check <code>getFS():exist("$game_scripts$", name .. ".script")</code> before accessing <code>_G[name]</code>, which can load the module. Protect both operations against errors. Skip integration when the module or required version is unavailable. For the PDA shell, also check <code>utils_pdar_guard.enabled()</code> because the executable guard can leave it disabled. That guard does not gate the HUD, inventory or bench.</p>

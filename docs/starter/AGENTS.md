@@ -7,7 +7,7 @@
 - Target: S.T.A.L.K.E.R. Anomaly with G.A.M.M.A. and zoneOS 0.5.2 alpha.
 - Language: Lua 5.1 scripts and X-Ray UI XML and LTX files.
 
-zoneOS is a UI framework for the PDA, HUD, inventory and crafting screens. It requires Modded Exes 2026.10.11 or later, Wearable Devices 0.10.3 or later and DX11. Place this add-on below `Z_PDA_Redesign` in the MO2 load order. Keep the source here and treat the installed mod folder as build output.
+zoneOS is a UI framework for the PDA, HUD, inventory and crafting screens. It requires Modded Exes 2026.12.21 or newer, Wearable Devices 0.10.3 or newer and DX11. Place this add-on below `Z_PDA_Redesign` in the MO2 load order. Keep the source here and treat the installed mod folder as build output.
 
 ## Integration
 
