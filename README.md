@@ -2,7 +2,7 @@
 
 # zoneOS
 
-**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. Anomaly and G.A.M.M.A.** 0.5.3.1-alpha, a public alpha for testing.
+**HUD, UI and PDA overhaul for S.T.A.L.K.E.R. G.A.M.M.A.** 0.5.3.1-alpha, a public alpha for testing.
 
 <img src="img/zos-startup-anim.gif" width="1280" alt="The zoneOS start animation">
 
@@ -47,13 +47,16 @@ The guide shows every look and every function.
 
 ## Requirements
 
-- G.A.M.M.A. (built and tested on installer 920)
-- Modded Exes 2026.10.11 or later. The installer's own exes are older and lack the map widget. On those, the zoneOS PDA
-  switches itself off and the game's own PDA stays.
-- Wearable Devices 0.10.3 or later, required. Install it separately.
-- DX11 required. DX10 is not supported
+zoneOS is a UI framework for S.T.A.L.K.E.R. G.A.M.M.A., tested on installer version 920. It requires the DX11 renderer. DX9 and DX10 are not supported.
 
-Built on the CLIKRΔD ROMEO list and checked against plain G.A.M.M.A.: nothing else from ROMEO is required.
+These are the versions we tested and the minimum we support. Update each mod to the latest version.
+
+- **Required:** [Modded Exes 2026.12.21](https://github.com/themrdemonized/xray-monolith/releases) and [Wearable Devices 0.10.3](https://github.com/sulikz/st-wearable-devices/releases). G.A.M.M.A. ships older exes, so update Modded Exes and install Wearable Devices separately.
+- **Optional, tested with:** [Screen Space Shaders 24 Hotfix 1](https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders) and [Atmospherics 2.69 for Screen Space Shaders 24](https://www.moddb.com/mods/stalker-anomaly/addons/hippos-shaders-and-atmospherics). With Modded Exes 2026.12.21, both need their grass instancing installer option.
+
+ROMEO players: run the latest ROMEO pack, and update anything in it that is older than the minimum.
+
+Bug reports on [GitHub issues](https://github.com/estebanaraya/zoneos/issues) are supported on these versions or newer.
 
 ## Install
 
