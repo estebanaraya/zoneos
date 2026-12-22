@@ -52,7 +52,9 @@ zoneOS is a UI framework for S.T.A.L.K.E.R. G.A.M.M.A., tested on installer vers
 These are the versions we tested and the minimum we support. Update each mod to the latest version.
 
 - **Required:** [Modded Exes 2026.12.21](https://github.com/themrdemonized/xray-monolith/releases) and [Wearable Devices 0.10.3](https://github.com/sulikz/st-wearable-devices/releases). G.A.M.M.A. ships older exes, so update Modded Exes and install Wearable Devices separately.
-- **Optional, tested with:** [Screen Space Shaders 24 Hotfix 1](https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders) and [Atmospherics 2.69 for Screen Space Shaders 24](https://www.moddb.com/mods/stalker-anomaly/addons/hippos-shaders-and-atmospherics). With Modded Exes 2026.12.21, both need their grass instancing installer option.
+- **Optional, tested with:** [Screen Space Shaders 24 Hotfix 2](https://www.moddb.com/mods/stalker-anomaly/addons/screen-space-shaders) and [Atmospherics 2.69 Hotfix 1 for Screen Space Shaders 24](https://www.moddb.com/mods/stalker-anomaly/addons/hippos-shaders-and-atmospherics). With Modded Exes 2026.12.21, both need their grass instancing installer option.
+
+If you use Glossy Puddles, update it to v3.2 when you update Atmospherics.
 
 ROMEO players: run the latest ROMEO pack, and update anything in it that is older than the minimum.
 
