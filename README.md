@@ -68,7 +68,7 @@ Bug reports on [GitHub issues](https://github.com/estebanaraya/zoneos/issues) ar
 
 zoneOS draws the map in the look of your PDA's screen.
 
-Removing zoneOS from a save that is already running is not supported. Start a new game instead.
+You can turn zoneOS off and keep playing your save. Your items, tasks and money stay. If you saved with your sidearm drawn, the pistol stays in the knife slot and the knife is in your backpack. Make a save before you turn it off.
 
 ## Known issues
 
